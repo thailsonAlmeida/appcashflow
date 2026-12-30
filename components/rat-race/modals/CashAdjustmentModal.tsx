@@ -16,6 +16,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { CashflowGameState } from "@/types/cashflow";
 import { formatCurrency } from "@/lib/cashflow-engine";
+import { hasText, isNotNegative, isPositive } from "@/lib/validation";
+import { MissingDataHint } from "@/components/MissingDataHint";
 import { useLanguage } from "@/context/LanguageContext";
 import { Edit3, ShoppingBag, Wallet } from "lucide-react";
 
@@ -64,6 +66,10 @@ export function CashAdjustmentModal({
     language === "en" ? "Doodad Expense" : "Doidice / Capricho"
   );
 
+  const [bonusReason, setBonusReason] = React.useState(
+    language === "en" ? "Extra Cash Inflow" : "Entrada Extra no Caixa"
+  );
+
   // Manual sheet fields
   const [salary, setSalary] = React.useState(String(gameState.ratRace.salary));
   const [perChildCost, setPerChildCost] = React.useState(
@@ -90,41 +96,46 @@ export function CashAdjustmentModal({
       setTaxes(String(gameState.ratRace.expenses.taxes));
       setOtherExpenses(String(gameState.ratRace.expenses.otherExpenses));
       setReason(language === "en" ? "Doodad Expense" : "Doidice / Capricho");
+      setBonusReason(
+        language === "en" ? "Extra Cash Inflow" : "Entrada Extra no Caixa"
+      );
     }
   }
 
+  const amountMissing = !isPositive(amount);
+  const doodadIncomplete = !hasText(reason) || amountMissing;
+  const bonusIncomplete = !hasText(bonusReason) || amountMissing;
+  const manualMissing = {
+    salary: !isNotNegative(salary),
+    perChildCost: !isNotNegative(perChildCost),
+    taxes: !isNotNegative(taxes),
+    otherExpenses: !isNotNegative(otherExpenses),
+  };
+  const manualIncomplete = Object.values(manualMissing).some(Boolean);
+
   const handleDoodadPay = (e: React.FormEvent) => {
     e.preventDefault();
-    const val = Number(amount) || 0;
-    if (val <= 0) return;
-    const ok = onAdjustCash(
-      val,
-      "subtract",
-      reason || (language === "en" ? "Doodad Expense" : "Doidice / Capricho")
-    );
+    if (doodadIncomplete) return;
+    const ok = onAdjustCash(Number(amount), "subtract", reason.trim());
     if (ok) onOpenChange(false);
   };
 
   const handleBonusAdd = (e: React.FormEvent) => {
     e.preventDefault();
-    const val = Number(amount) || 0;
-    if (val <= 0) return;
-    const ok = onAdjustCash(
-      val,
-      "add",
-      reason || (language === "en" ? "Extra Cash Inflow" : "Entrada Extra no Caixa")
-    );
+    if (bonusIncomplete) return;
+    const ok = onAdjustCash(Number(amount), "add", bonusReason.trim());
     if (ok) onOpenChange(false);
   };
 
   const handleManualSave = (e: React.FormEvent) => {
     e.preventDefault();
+    if (manualIncomplete) return;
     onUpdateManualFields({
-      salary: Number(salary) || 0,
-      perChildCost: Number(perChildCost) || 0,
+      salary: Number(salary),
+      perChildCost: Number(perChildCost),
       expenses: {
-        taxes: Number(taxes) || 0,
-        otherExpenses: Number(otherExpenses) || 0,
+        taxes: Number(taxes),
+        otherExpenses: Number(otherExpenses),
       },
     });
     onOpenChange(false);
@@ -199,6 +210,7 @@ export function CashAdjustmentModal({
                 <Label htmlFor="doodadReason">{language === "en" ? "Expense Description" : "Descrição do Gasto"}</Label>
                 <Input
                   id="doodadReason"
+                  aria-invalid={!hasText(reason)}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   required
@@ -209,6 +221,7 @@ export function CashAdjustmentModal({
                 <Label htmlFor="doodadAmount">{language === "en" ? "Amount to Pay from Cash ($)" : "Valor a Pagar do Caixa ($)"}</Label>
                 <Input
                   id="doodadAmount"
+                  aria-invalid={amountMissing}
                   type="number"
                   min="1"
                   value={amount}
@@ -217,8 +230,10 @@ export function CashAdjustmentModal({
                 />
               </div>
 
+              <MissingDataHint show={doodadIncomplete} />
+
               <DialogFooter>
-                <Button type="submit" variant="destructive">
+                <Button type="submit" variant="destructive" disabled={doodadIncomplete}>
                   {language === "en" ? "Pay" : "Pagar"} {formatCurrency(Number(amount) || 0)}
                 </Button>
               </DialogFooter>
@@ -232,8 +247,9 @@ export function CashAdjustmentModal({
                 <Label htmlFor="bonusReason">{language === "en" ? "Income Reason" : "Motivo do Recebimento"}</Label>
                 <Input
                   id="bonusReason"
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
+                  aria-invalid={!hasText(bonusReason)}
+                  value={bonusReason}
+                  onChange={(e) => setBonusReason(e.target.value)}
                   placeholder="Ex: Inheritance, Side Hustle, Bonus..."
                   required
                 />
@@ -243,6 +259,7 @@ export function CashAdjustmentModal({
                 <Label htmlFor="bonusAmount">{language === "en" ? "Amount Received ($)" : "Valor Recebido ($)"}</Label>
                 <Input
                   id="bonusAmount"
+                  aria-invalid={amountMissing}
                   type="number"
                   min="1"
                   value={amount}
@@ -251,8 +268,10 @@ export function CashAdjustmentModal({
                 />
               </div>
 
+              <MissingDataHint show={bonusIncomplete} />
+
               <DialogFooter>
-                <Button type="submit" variant="gold">
+                <Button type="submit" variant="gold" disabled={bonusIncomplete}>
                   {language === "en" ? "Add" : "Adicionar"} +{formatCurrency(Number(amount) || 0)}{" "}
                   {language === "en" ? "to Cash" : "ao Caixa"}
                 </Button>
@@ -268,6 +287,7 @@ export function CashAdjustmentModal({
                   <Label htmlFor="manSalary">{t.salary} ($)</Label>
                   <Input
                     id="manSalary"
+                    aria-invalid={manualMissing.salary}
                     type="number"
                     value={salary}
                     onChange={(e) => setSalary(e.target.value)}
@@ -277,6 +297,7 @@ export function CashAdjustmentModal({
                   <Label htmlFor="manChild">{t.costPerChild} ($)</Label>
                   <Input
                     id="manChild"
+                    aria-invalid={manualMissing.perChildCost}
                     type="number"
                     value={perChildCost}
                     onChange={(e) => setPerChildCost(e.target.value)}
@@ -289,6 +310,7 @@ export function CashAdjustmentModal({
                   <Label htmlFor="manTaxes">{t.taxes} ($)</Label>
                   <Input
                     id="manTaxes"
+                    aria-invalid={manualMissing.taxes}
                     type="number"
                     value={taxes}
                     onChange={(e) => setTaxes(e.target.value)}
@@ -298,6 +320,7 @@ export function CashAdjustmentModal({
                   <Label htmlFor="manOther">{t.otherExpenses} ($)</Label>
                   <Input
                     id="manOther"
+                    aria-invalid={manualMissing.otherExpenses}
                     type="number"
                     value={otherExpenses}
                     onChange={(e) => setOtherExpenses(e.target.value)}
@@ -305,8 +328,10 @@ export function CashAdjustmentModal({
                 </div>
               </div>
 
+              <MissingDataHint show={manualIncomplete} />
+
               <DialogFooter>
-                <Button type="submit" variant="cashflow">
+                <Button type="submit" variant="cashflow" disabled={manualIncomplete}>
                   {language === "en" ? "Save Sheet Changes" : "Salvar Alterações na Ficha"}
                 </Button>
               </DialogFooter>

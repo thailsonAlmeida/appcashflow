@@ -5,6 +5,7 @@ import { CashflowGameState } from "@/types/cashflow";
 import { PROFESSIONS } from "@/constants/professions";
 import { DREAMS } from "@/constants/dreams";
 import { formatCurrency } from "@/lib/cashflow-engine";
+import { singleClick } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -178,7 +179,7 @@ export function HeaderCashflow({
         <div className="hidden items-stretch gap-3 sm:flex">
           <Button
             variant="gold"
-            onClick={onReceivePayday}
+            onClick={singleClick(onReceivePayday)}
             disabled={paydayDisabled}
             className="h-auto min-h-12 gap-2 rounded-2xl px-5 text-sm"
           >
@@ -263,6 +264,13 @@ export function HeaderCashflow({
               id="playerName"
               value={gameState.playerName}
               onChange={(e) => onUpdateProfile({ playerName: e.target.value })}
+              onBlur={() => {
+                if (!gameState.playerName.trim()) {
+                  onUpdateProfile({
+                    playerName: language === "en" ? "Player 1" : "Jogador 1",
+                  });
+                }
+              }}
               placeholder={t.player}
               className={fieldClass}
             />

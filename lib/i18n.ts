@@ -136,6 +136,10 @@ export interface Translations {
   savingsLabel: string;
   savingsHelp: string;
   savingsPaid: string;
+  missingData: string;
+  downOverCost: string;
+  invalidQty: string;
+  loanMultiple: string;
   notEnoughCash: string;
   taxAuditDesc: string;
   taxAuditReason: string;
@@ -375,6 +379,10 @@ export const DICTIONARY: Record<Language, Translations> = {
     savingsLabel: "Economias",
     savingsHelp: "No início você recebe em dinheiro as Economias da carta mais um Fluxo de Caixa Mensal, e apaga as Economias da ficha.",
     savingsPaid: "{amount} já no caixa",
+    missingData: "Preencha os campos destacados em vermelho para continuar.",
+    downOverCost: "A entrada não pode ser maior que o custo total.",
+    invalidQty: "Informe uma quantidade inteira de 1 a {max}.",
+    loanMultiple: "Informe um valor em múltiplos de $ 1.000.",
     notEnoughCash: "Caixa insuficiente para comprar o sonho.",
     taxAuditDesc: "Você perde metade do caixa:",
     taxAuditReason: "Auditoria / Processo Judicial (-50% do Caixa)",
@@ -609,6 +617,10 @@ export const DICTIONARY: Record<Language, Translations> = {
     savingsLabel: "Savings",
     savingsHelp: "At the start you receive your card Savings plus one Monthly Cash Flow in cash, then erase Savings from the sheet.",
     savingsPaid: "{amount} paid into cash",
+    missingData: "Fill in the fields highlighted in red to continue.",
+    downOverCost: "The down payment cannot exceed the total cost.",
+    invalidQty: "Enter a whole quantity from 1 to {max}.",
+    loanMultiple: "Enter an amount in multiples of $1,000.",
     notEnoughCash: "Not enough cash to buy the dream.",
     taxAuditDesc: "You lose half of your cash:",
     taxAuditReason: "Tax Audit / Lawsuit (-50% of Cash)",

@@ -4,6 +4,7 @@ import * as React from "react";
 import { CashflowGameState, ComputedRatRaceMetrics } from "@/types/cashflow";
 import { formatCurrency } from "@/lib/cashflow-engine";
 import { getProfessionName } from "@/constants/professions";
+import { singleClick } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/HelpTip";
@@ -106,7 +107,7 @@ export function IncomeSection({
                   <div className="col-span-1 flex justify-end no-print">
                     <button
                       type="button"
-                      onClick={() => onRemoveInterest(item.id)}
+                      onClick={singleClick(() => onRemoveInterest(item.id))}
                       aria-label={t.delete}
                       className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-red-500 hover:bg-red-500/10"
                       title={t.delete}

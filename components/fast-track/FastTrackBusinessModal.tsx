@@ -14,6 +14,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/cashflow-engine";
+import { hasText, isNotNegative, isPositive } from "@/lib/validation";
+import { MissingDataHint } from "@/components/MissingDataHint";
 import { useLanguage } from "@/context/LanguageContext";
 import { Rocket } from "lucide-react";
 
@@ -94,14 +96,20 @@ export function FastTrackBusinessModal({
 
   const numericCost = Number(cost) || 0;
   const canAfford = !deductFromCash || cashOnHand >= numericCost;
+  const missing = {
+    description: !hasText(description),
+    cost: !isPositive(cost),
+    monthlyCashflow: !isNotNegative(monthlyCashflow),
+  };
+  const isIncomplete = Object.values(missing).some(Boolean);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description.trim()) return;
+    if (isIncomplete) return;
     const ok = onBuyBusiness({
       description,
       cost: numericCost,
-      monthlyCashflow: Number(monthlyCashflow) || 0,
+      monthlyCashflow: Number(monthlyCashflow),
       deductFromCash,
     });
     if (ok) {
@@ -156,6 +164,7 @@ export function FastTrackBusinessModal({
             <Label htmlFor="ftBizDesc">{language === "en" ? "Business Name" : "Nome do Negócio"}</Label>
             <Input
               id="ftBizDesc"
+              aria-invalid={missing.description}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={
@@ -172,6 +181,7 @@ export function FastTrackBusinessModal({
               <Label htmlFor="ftBizCost">{language === "en" ? "Purchase Cost ($)" : "Custo de Aquisição ($)"}</Label>
               <Input
                 id="ftBizCost"
+                aria-invalid={missing.cost}
                 type="number"
                 value={cost}
                 onChange={(e) => setCost(e.target.value)}
@@ -188,6 +198,7 @@ export function FastTrackBusinessModal({
               </Label>
               <Input
                 id="ftBizCashflow"
+                aria-invalid={missing.monthlyCashflow}
                 type="number"
                 value={monthlyCashflow}
                 onChange={(e) => setMonthlyCashflow(e.target.value)}
@@ -219,6 +230,8 @@ export function FastTrackBusinessModal({
             </div>
           )}
 
+          <MissingDataHint show={isIncomplete} />
+
           <DialogFooter>
             <Button
               type="button"
@@ -227,7 +240,7 @@ export function FastTrackBusinessModal({
             >
               {t.cancel}
             </Button>
-            <Button type="submit" variant="gold" disabled={!canAfford}>
+            <Button type="submit" variant="gold" disabled={!canAfford || isIncomplete}>
               {language === "en" ? "Add Business" : "Registrar Negócio"} (+{formatCurrency(Number(monthlyCashflow) || 0)}
               {t.perMonth})
             </Button>

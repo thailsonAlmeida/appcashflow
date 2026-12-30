@@ -122,7 +122,8 @@ export default function Home() {
       }
 
       // Preserva os atalhos do navegador (Ctrl+R, Ctrl+A...)
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Tecla segurada não repete o atalho
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
 
       // Atalhos de tecla única
       const key = e.key.toLowerCase();

@@ -26,6 +26,11 @@ import {
   formatCurrency,
 } from "@/lib/cashflow-engine";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import {
+  isValidGameState,
+  parseGameState,
+  parseSavedSlots,
+} from "@/lib/game-state-validation";
 
 const ACTIVE_GAME_STORAGE_KEY = "cashflow_active_game_v1";
 const SAVED_SLOTS_STORAGE_KEY = "cashflow_saved_slots_v1";
@@ -56,12 +61,13 @@ export function useCashflowGame() {
     isHydrated,
   } = useLocalStorage<CashflowGameState>(
     ACTIVE_GAME_STORAGE_KEY,
-    createInitialGameState()
+    createInitialGameState(),
+    parseGameState
   );
 
   const { value: savedSlots, setValue: setSavedSlots } = useLocalStorage<
     CashflowGameState[]
-  >(SAVED_SLOTS_STORAGE_KEY, []);
+  >(SAVED_SLOTS_STORAGE_KEY, [], parseSavedSlots);
 
   const [undoStack, setUndoStack] = useState<CashflowGameState[]>([]);
 
@@ -1536,12 +1542,22 @@ export function useCashflowGame() {
         updatedAt: new Date().toISOString(),
       };
 
+      // Só sobrescreve o salvamento da mesma partida com o mesmo nome
       setSavedSlots((prev) => {
-        const exists = prev.some((s) => s.id === slotToSave.id);
-        if (exists) {
-          return prev.map((s) => (s.id === slotToSave.id ? slotToSave : s));
+        const baseId = slotToSave.id.split("~")[0];
+        const same = prev.find(
+          (s) =>
+            s.id.split("~")[0] === baseId && s.slotName === slotToSave.slotName
+        );
+        if (same) {
+          return prev.map((s) =>
+            s === same ? { ...slotToSave, id: same.id } : s
+          );
         }
-        return [slotToSave, ...prev];
+        const id = prev.some((s) => s.id === baseId)
+          ? `${baseId}~${Date.now()}`
+          : baseId;
+        return [{ ...slotToSave, id }, ...prev];
       });
 
       toast.success(tr("Partida salva nos slots locais!", "Game saved on this device!"), {
@@ -1588,8 +1604,8 @@ export function useCashflowGame() {
   const importGameJson = useCallback(
     (jsonString: string) => {
       try {
-        const parsed = JSON.parse(jsonString) as CashflowGameState;
-        if (!parsed || !parsed.ratRace || !parsed.fastTrack) {
+        const parsed: unknown = JSON.parse(jsonString);
+        if (!isValidGameState(parsed)) {
           throw new Error("Formato inválido");
         }
         setUndoStack((stack) => [gameState, ...stack.slice(0, MAX_UNDO_STEPS - 1)]);

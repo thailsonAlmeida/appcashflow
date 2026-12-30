@@ -8,6 +8,7 @@ import {
 } from "@/types/cashflow";
 import { formatCurrency } from "@/lib/cashflow-engine";
 import { getDreamName } from "@/constants/dreams";
+import { singleClick } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -142,7 +143,7 @@ export function FastTrackSheet({
           size="sm"
           variant="cashflow"
           disabled={isPreview}
-          onClick={onReceivePayday}
+          onClick={singleClick(onReceivePayday)}
           className="h-auto min-h-12 whitespace-normal text-xs gap-1.5 sm:h-9 sm:min-h-9"
         >
           <Coins className="w-3.5 h-3.5 text-amber-400 shrink-0" />
@@ -525,7 +526,7 @@ export function FastTrackSheet({
                         </div>
                         <button
                           type="button"
-                          onClick={() => onRemoveFastTrackBusiness(row.id)}
+                          onClick={singleClick(() => onRemoveFastTrackBusiness(row.id))}
                           aria-label={t.delete}
                           className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-red-500 hover:bg-red-500/10"
                           title={t.delete}
@@ -557,7 +558,7 @@ export function FastTrackSheet({
                         <span>{formatCurrency(row.accumulatedIncome)}</span>
                         <button
                           type="button"
-                          onClick={() => onRemoveFastTrackBusiness(row.id)}
+                          onClick={singleClick(() => onRemoveFastTrackBusiness(row.id))}
                           aria-label={t.delete}
                           className="ml-1 inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-red-500 hover:bg-red-500/10"
                           title={t.delete}

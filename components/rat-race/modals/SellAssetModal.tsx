@@ -15,6 +15,9 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { CashflowGameState } from "@/types/cashflow";
 import { formatCurrency } from "@/lib/cashflow-engine";
+import { isNotNegative, isWholeQuantity } from "@/lib/validation";
+import { MissingDataHint } from "@/components/MissingDataHint";
+import { singleClick } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   ArrowLeftRight,
@@ -95,12 +98,15 @@ export function SellAssetModal({
                     {t.stocksCDsLabel} ({stocks.length})
                   </h4>
                   {stocks.map((stk) => {
-                    const currentSellPrice =
-                      Number(stockPrices[stk.id] ?? stk.costPerShare) || 0;
-                    const qty = Math.min(
-                      stk.shares,
-                      Math.max(0, Math.floor(Number(stockQty[stk.id] ?? stk.shares) || 0))
-                    );
+                    const priceInput =
+                      stockPrices[stk.id] ?? String(stk.costPerShare);
+                    const priceMissing = !isNotNegative(priceInput);
+                    const currentSellPrice = priceMissing ? 0 : Number(priceInput);
+                    const qtyInput = stockQty[stk.id] ?? String(stk.shares);
+                    const qtyInvalid =
+                      !isWholeQuantity(qtyInput) ||
+                      Number(qtyInput) > stk.shares;
+                    const qty = qtyInvalid ? 0 : Number(qtyInput);
                     const totalSale = qty * currentSellPrice;
                     const profit = totalSale - qty * stk.costPerShare;
 
@@ -130,7 +136,7 @@ export function SellAssetModal({
                               size="sm"
                               variant="outline"
                               title={language === "en" ? "Stock Split 2-for-1" : "Desdobrar 2 por 1 (Dobra quantidade de ações)"}
-                              onClick={() => onSplitStock(stk.id, "2-for-1")}
+                              onClick={singleClick(() => onSplitStock(stk.id, "2-for-1"))}
                               className="h-10 px-3 text-xs sm:h-8"
                             >
                               <Split className="w-3 h-3 mr-1" />
@@ -141,7 +147,7 @@ export function SellAssetModal({
                               size="sm"
                               variant="outline"
                               title={language === "en" ? "Reverse Split 1-for-2" : "Grupamento 1 por 2 (Metade das ações)"}
-                              onClick={() => onSplitStock(stk.id, "1-for-2")}
+                              onClick={singleClick(() => onSplitStock(stk.id, "1-for-2"))}
                               className="h-10 px-3 text-xs sm:h-8"
                             >
                               1x2
@@ -160,7 +166,8 @@ export function SellAssetModal({
                               min="1"
                               max={stk.shares}
                               className="w-full sm:w-28 sm:h-8"
-                              value={stockQty[stk.id] ?? String(stk.shares)}
+                              value={qtyInput}
+                              aria-invalid={qtyInvalid}
                               onChange={(e) =>
                                 setStockQty((prev) => ({
                                   ...prev,
@@ -177,9 +184,8 @@ export function SellAssetModal({
                               type="number"
                               min="0"
                               className="w-full sm:w-32 sm:h-8"
-                              value={
-                                stockPrices[stk.id] ?? String(stk.costPerShare)
-                              }
+                              value={priceInput}
+                              aria-invalid={priceMissing}
                               onChange={(e) =>
                                 setStockPrices((prev) => ({
                                    ...prev,
@@ -203,21 +209,29 @@ export function SellAssetModal({
                               size="sm"
                               variant="gold"
                               className="mt-2 h-11 w-full text-xs sm:h-8 sm:w-auto"
-                              disabled={qty <= 0}
-                              onClick={() => {
+                              disabled={qtyInvalid || priceMissing}
+                              onClick={singleClick(() => {
                                 onSellStock(stk.id, currentSellPrice, qty);
                                 setStockQty((prev) => {
                                   const next = { ...prev };
                                   delete next[stk.id];
                                   return next;
                                 });
-                              }}
+                              })}
                             >
                               <Coins className="w-3.5 h-3.5" />
-                              {language === "en" ? "Sell" : "Vender"} {qty}
+                              {language === "en" ? "Sell" : "Vender"} {qtyInvalid ? "" : qty}
                             </Button>
                           </div>
                         </div>
+                        <MissingDataHint
+                          show={qtyInvalid || priceMissing}
+                          message={
+                            qtyInvalid
+                              ? t.invalidQty.replace("{max}", String(stk.shares))
+                              : undefined
+                          }
+                        />
                       </div>
                     );
                   })}
@@ -232,8 +246,9 @@ export function SellAssetModal({
                     {t.realEstate} ({realEstates.length})
                   </h4>
                   {realEstates.map((re) => {
-                    const offerPrice =
-                      Number(rePrices[re.id] ?? re.cost) || 0;
+                    const priceInput = rePrices[re.id] ?? String(re.cost);
+                    const priceMissing = !isNotNegative(priceInput);
+                    const offerPrice = priceMissing ? 0 : Number(priceInput);
                     const netCash = offerPrice - re.mortgage;
 
                     return (
@@ -264,7 +279,8 @@ export function SellAssetModal({
                             <Input
                               type="number"
                               className="w-full sm:w-36 sm:h-8"
-                              value={rePrices[re.id] ?? String(re.cost)}
+                              value={priceInput}
+                              aria-invalid={priceMissing}
                               onChange={(e) =>
                                 setRePrices((prev) => ({
                                   ...prev,
@@ -286,13 +302,15 @@ export function SellAssetModal({
                               size="sm"
                               variant="gold"
                               className="mt-2 h-11 w-full text-xs sm:h-8 sm:w-auto"
-                              onClick={() => onSellRealEstate(re.id, offerPrice)}
+                              disabled={priceMissing}
+                              onClick={singleClick(() => onSellRealEstate(re.id, offerPrice))}
                             >
                               <Coins className="w-3.5 h-3.5" />
                               {language === "en" ? "Sell Property" : "Vender Imóvel"}
                             </Button>
                           </div>
                         </div>
+                        <MissingDataHint show={priceMissing} />
                       </div>
                     );
                   })}
@@ -307,8 +325,9 @@ export function SellAssetModal({
                     {t.businesses} ({businesses.length})
                   </h4>
                   {businesses.map((biz) => {
-                    const offerPrice =
-                      Number(bizPrices[biz.id] ?? biz.cost) || 0;
+                    const priceInput = bizPrices[biz.id] ?? String(biz.cost);
+                    const priceMissing = !isNotNegative(priceInput);
+                    const offerPrice = priceMissing ? 0 : Number(priceInput);
                     const netCash = offerPrice - biz.liability;
 
                     return (
@@ -337,7 +356,8 @@ export function SellAssetModal({
                             <Input
                               type="number"
                               className="w-full sm:w-36 sm:h-8"
-                              value={bizPrices[biz.id] ?? String(biz.cost)}
+                              value={priceInput}
+                              aria-invalid={priceMissing}
                               onChange={(e) =>
                                 setBizPrices((prev) => ({
                                   ...prev,
@@ -359,12 +379,14 @@ export function SellAssetModal({
                               size="sm"
                               variant="gold"
                               className="mt-2 h-11 w-full text-xs sm:h-8 sm:w-auto"
-                              onClick={() => onSellBusiness(biz.id, offerPrice)}
+                              disabled={priceMissing}
+                              onClick={singleClick(() => onSellBusiness(biz.id, offerPrice))}
                             >
                               {language === "en" ? "Sell Business" : "Vender Negócio"}
                             </Button>
                           </div>
                         </div>
+                        <MissingDataHint show={priceMissing} />
                       </div>
                     );
                   })}

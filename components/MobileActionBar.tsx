@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/cashflow-engine";
+import { singleClick } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
 import { Coins, LayoutGrid, Undo2 } from "lucide-react";
 
@@ -67,7 +68,7 @@ export function MobileActionBar({
         <Button
           variant="gold"
           disabled={paydayDisabled}
-          onClick={onReceivePayday}
+          onClick={singleClick(onReceivePayday)}
           className="h-12 shrink-0 gap-2 rounded-xl px-3"
         >
           <Coins className="h-5 w-5" />

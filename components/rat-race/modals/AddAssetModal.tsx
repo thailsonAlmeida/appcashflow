@@ -15,6 +15,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/cashflow-engine";
+import {
+  hasText,
+  isFilled,
+  isNotNegative,
+  isPositive,
+  isWholeQuantity,
+} from "@/lib/validation";
+import { MissingDataHint } from "@/components/MissingDataHint";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   AlertTriangle,
@@ -221,24 +229,59 @@ export function AddAssetModal({
     intPrincipal,
   ]);
 
+  // Uma entrada maior que o custo deixaria a hipoteca ou o passivo errado
+  const reDownTooHigh = isPositive(reCost) && Number(reDown) > Number(reCost);
+  const bizDownTooHigh =
+    isPositive(bizCost) && Number(bizDown) > Number(bizCost);
+  const downTooHigh =
+    (tab === "realEstate" && reDownTooHigh) ||
+    (tab === "business" && bizDownTooHigh);
+
+  // Campos vazios ou inválidos de cada aba
+  const missing = {
+    reDesc: !hasText(reDesc),
+    reCost: !isPositive(reCost),
+    reDown: !isNotNegative(reDown) || reDownTooHigh,
+    reMortgage: !isNotNegative(reMortgage),
+    reCashflow: !isFilled(reCashflow),
+    symbol: !hasText(symbol),
+    shares: !isWholeQuantity(shares),
+    costPerShare: !isPositive(costPerShare),
+    dividendPerShare: !isNotNegative(dividendPerShare),
+    bizDesc: !hasText(bizDesc),
+    bizCost: !isPositive(bizCost),
+    bizDown: !isNotNegative(bizDown) || bizDownTooHigh,
+    bizLiability: !isNotNegative(bizLiability),
+    bizCashflow: !isFilled(bizCashflow),
+    intDesc: !hasText(intDesc),
+    intPrincipal: !isPositive(intPrincipal),
+    intCashflow: !isNotNegative(intCashflow),
+  };
+  const tabFields: Record<string, (keyof typeof missing)[]> = {
+    realEstate: ["reDesc", "reCost", "reDown", "reMortgage", "reCashflow"],
+    stock: ["symbol", "shares", "costPerShare", "dividendPerShare"],
+    business: ["bizDesc", "bizCost", "bizDown", "bizLiability", "bizCashflow"],
+    interest: ["intDesc", "intPrincipal", "intCashflow"],
+  };
+  const isIncomplete = (tabFields[tab] ?? []).some((field) => missing[field]);
+
   const shortfall = Math.max(0, requiredCash - cashOnHand);
   const suggestedLoan = Math.ceil(shortfall / 1000) * 1000;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isIncomplete) return;
     let success = false;
 
     if (tab === "stock") {
-      if (!symbol.trim() || Number(shares) <= 0) return;
       success = onBuyStock({
         symbol,
         shares: Number(shares),
         costPerShare: Number(costPerShare),
-        dividendPerShare: Number(dividendPerShare) || 0,
+        dividendPerShare: Number(dividendPerShare),
         deductFromCash: deductCash,
       });
     } else if (tab === "realEstate") {
-      if (!reDesc.trim()) return;
       success = onBuyRealEstate({
         description: reDesc,
         cost: Number(reCost) || 0,
@@ -248,7 +291,6 @@ export function AddAssetModal({
         deductFromCash: deductCash,
       });
     } else if (tab === "business") {
-      if (!bizDesc.trim()) return;
       success = onBuyBusiness({
         description: bizDesc,
         cost: Number(bizCost) || 0,
@@ -258,7 +300,6 @@ export function AddAssetModal({
         deductFromCash: deductCash,
       });
     } else if (tab === "interest") {
-      if (!intDesc.trim()) return;
       success = onAddInterest({
         description: intDesc,
         principal: Number(intPrincipal) || 0,
@@ -350,6 +391,7 @@ export function AddAssetModal({
                 </Label>
                 <Input
                   id="reDesc"
+                  aria-invalid={missing.reDesc}
                   value={reDesc}
                   onChange={(e) => setReDesc(e.target.value)}
                   placeholder={tr(
@@ -365,6 +407,7 @@ export function AddAssetModal({
                   <Label htmlFor="reCost">{tr("Custo Total ($)", "Total Cost ($)")}</Label>
                   <Input
                     id="reCost"
+                    aria-invalid={missing.reCost}
                     type="number"
                     value={reCost}
                     onChange={(e) =>
@@ -379,6 +422,7 @@ export function AddAssetModal({
                   </Label>
                   <Input
                     id="reDown"
+                    aria-invalid={missing.reDown}
                     type="number"
                     value={reDown}
                     onChange={(e) =>
@@ -394,6 +438,7 @@ export function AddAssetModal({
                   <Label htmlFor="reMortgage">{tr("Hipoteca ($)", "Mortgage ($)")}</Label>
                   <Input
                     id="reMortgage"
+                    aria-invalid={missing.reMortgage}
                     type="number"
                     value={reMortgage}
                     onChange={(e) => setReMortgage(e.target.value)}
@@ -406,6 +451,7 @@ export function AddAssetModal({
                   </Label>
                   <Input
                     id="reCashflow"
+                    aria-invalid={missing.reCashflow}
                     type="number"
                     value={reCashflow}
                     onChange={(e) => setReCashflow(e.target.value)}
@@ -447,6 +493,7 @@ export function AddAssetModal({
                   </Label>
                   <Input
                     id="symbol"
+                    aria-invalid={missing.symbol}
                     value={symbol}
                     onChange={(e) => setSymbol(e.target.value)}
                     placeholder={tr("Ex: OK4U, ON2U, MYT4U, 2BIG", "e.g. OK4U, ON2U, MYT4U, 2BIG")}
@@ -459,6 +506,7 @@ export function AddAssetModal({
                   </Label>
                   <Input
                     id="shares"
+                    aria-invalid={missing.shares}
                     type="number"
                     min="1"
                     value={shares}
@@ -475,8 +523,10 @@ export function AddAssetModal({
                   </Label>
                   <Input
                     id="costPerShare"
+                    aria-invalid={missing.costPerShare}
                     type="number"
                     min="0"
+                    step="any"
                     value={costPerShare}
                     onChange={(e) => setCostPerShare(e.target.value)}
                     required
@@ -488,10 +538,13 @@ export function AddAssetModal({
                   </Label>
                   <Input
                     id="dividendPerShare"
+                    aria-invalid={missing.dividendPerShare}
                     type="number"
                     min="0"
+                    step="any"
                     value={dividendPerShare}
                     onChange={(e) => setDividendPerShare(e.target.value)}
+                    required
                   />
                 </div>
               </div>
@@ -514,6 +567,7 @@ export function AddAssetModal({
                 </Label>
                 <Input
                   id="bizDesc"
+                  aria-invalid={missing.bizDesc}
                   value={bizDesc}
                   onChange={(e) => setBizDesc(e.target.value)}
                   placeholder={tr(
@@ -529,6 +583,7 @@ export function AddAssetModal({
                   <Label htmlFor="bizCost">{tr("Custo Total ($)", "Total Cost ($)")}</Label>
                   <Input
                     id="bizCost"
+                    aria-invalid={missing.bizCost}
                     type="number"
                     value={bizCost}
                     onChange={(e) =>
@@ -543,6 +598,7 @@ export function AddAssetModal({
                   </Label>
                   <Input
                     id="bizDown"
+                    aria-invalid={missing.bizDown}
                     type="number"
                     value={bizDown}
                     onChange={(e) =>
@@ -560,6 +616,7 @@ export function AddAssetModal({
                   </Label>
                   <Input
                     id="bizLiability"
+                    aria-invalid={missing.bizLiability}
                     type="number"
                     value={bizLiability}
                     onChange={(e) => setBizLiability(e.target.value)}
@@ -572,6 +629,7 @@ export function AddAssetModal({
                   </Label>
                   <Input
                     id="bizCashflow"
+                    aria-invalid={missing.bizCashflow}
                     type="number"
                     value={bizCashflow}
                     onChange={(e) => setBizCashflow(e.target.value)}
@@ -589,6 +647,7 @@ export function AddAssetModal({
                 </Label>
                 <Input
                   id="intDesc"
+                  aria-invalid={missing.intDesc}
                   value={intDesc}
                   onChange={(e) => setIntDesc(e.target.value)}
                   placeholder={tr(
@@ -606,6 +665,7 @@ export function AddAssetModal({
                   </Label>
                   <Input
                     id="intPrincipal"
+                    aria-invalid={missing.intPrincipal}
                     type="number"
                     value={intPrincipal}
                     onChange={(e) => setIntPrincipal(e.target.value)}
@@ -618,6 +678,7 @@ export function AddAssetModal({
                   </Label>
                   <Input
                     id="intCashflow"
+                    aria-invalid={missing.intCashflow}
                     type="number"
                     value={intCashflow}
                     onChange={(e) => setIntCashflow(e.target.value)}
@@ -673,6 +734,11 @@ export function AddAssetModal({
             </Label>
           </div>
 
+          <MissingDataHint
+            show={isIncomplete}
+            message={downTooHigh ? t.downOverCost : undefined}
+          />
+
           <DialogFooter>
             <Button
               type="button"
@@ -684,7 +750,7 @@ export function AddAssetModal({
             <Button
               type="submit"
               variant="cashflow"
-              disabled={shortfall > 0 && deductCash}
+              disabled={isIncomplete || (shortfall > 0 && deductCash)}
             >
               {language === "en" ? "Confirm Acquisition" : "Confirmar Aquisição"}
             </Button>

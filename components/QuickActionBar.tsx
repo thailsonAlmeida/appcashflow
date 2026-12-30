@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { formatCurrency } from "@/lib/cashflow-engine";
 import { useLanguage } from "@/context/LanguageContext";
-import { cn } from "@/lib/utils";
+import { cn, singleClick } from "@/lib/utils";
 import {
   ArrowLeftRight,
   Baby,
@@ -124,7 +124,7 @@ export function QuickActionBar({
           label={`${t.addChildBtn} (${childrenCount}/3)`}
           title={t.childTooltip.replace("{amount}", formatCurrency(perChildCost))}
           disabled={childrenCount >= 3}
-          onClick={run(onAddChild)}
+          onClick={singleClick(run(onAddChild))}
         />
 
         {/* Caridade (10% do Ingresso Total) */}

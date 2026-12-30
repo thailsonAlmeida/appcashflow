@@ -3,6 +3,7 @@
 import * as React from "react";
 import { CashflowGameState, ComputedRatRaceMetrics } from "@/types/cashflow";
 import { formatCurrency } from "@/lib/cashflow-engine";
+import { singleClick } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -179,7 +180,7 @@ export function ExpenseSection({
                 size="icon"
                 variant="outline"
                 disabled={childrenCount <= 0}
-                onClick={onRemoveChild}
+                onClick={singleClick(onRemoveChild)}
                 className="h-11 w-11 sm:h-8 sm:w-8"
                 aria-label={`${t.numberOfChildren} -1`}
               >
@@ -251,7 +252,7 @@ export function ExpenseSection({
             type="button"
             variant="gold"
             size="sm"
-            onClick={onReceivePayday}
+            onClick={singleClick(onReceivePayday)}
             className="h-12 w-full gap-2 text-sm font-bold sm:h-10 no-print"
           >
             <Coins className="w-4 h-4 shrink-0" />

@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { CashflowGameState, StandardDebtKey } from "@/types/cashflow";
 import { formatCurrency } from "@/lib/cashflow-engine";
+import { singleClick } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
 import { CheckCircle2, CreditCard, ShieldCheck } from "lucide-react";
 
@@ -167,7 +168,7 @@ export function PayDebtModal({
                         size="sm"
                         variant={canAffordFull ? "cashflow" : "outline"}
                         disabled={!canAffordFull}
-                        onClick={() => onPayDebt(debt.key)}
+                        onClick={singleClick(() => onPayDebt(debt.key))}
                         className="w-full shrink-0 text-xs sm:w-auto"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
@@ -198,7 +199,7 @@ export function PayDebtModal({
                           gameState.cashOnHand < bankPayAmount ||
                           bankPayAmount <= 0
                         }
-                        onClick={() => onPayDebt("bankLoans", bankPayAmount)}
+                        onClick={singleClick(() => onPayDebt("bankLoans", bankPayAmount))}
                         className="h-11 flex-1 text-xs sm:h-8 sm:flex-none"
                       >
                         {language === "en" ? "Pay" : "Pagar"} {formatCurrency(bankPayAmount)}
@@ -207,9 +208,9 @@ export function PayDebtModal({
                         size="sm"
                         variant="outline"
                         disabled={!canAffordFull}
-                        onClick={() =>
+                        onClick={singleClick(() =>
                           onPayDebt("bankLoans", debt.liabilityAmount)
-                        }
+                        )}
                         className="h-11 flex-1 text-xs sm:h-8 sm:flex-none"
                       >
                         {language === "en" ? "Pay All" : "Quitar Tudo"} ({formatCurrency(debt.liabilityAmount)})

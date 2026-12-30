@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/cashflow-engine";
 import { useLanguage } from "@/context/LanguageContext";
+import { MissingDataHint } from "@/components/MissingDataHint";
 import { Landmark, Plus } from "lucide-react";
 
 interface LoanModalProps {
@@ -38,10 +39,11 @@ export function LoanModal({
   const [amount, setAmount] = React.useState(1000);
 
   const monthlyCost = Math.round(amount * 0.1);
+  const invalidAmount = amount <= 0 || amount % 1000 !== 0;
 
   const handleConfirm = (e: React.FormEvent) => {
     e.preventDefault();
-    if (amount <= 0 || amount % 1000 !== 0) return;
+    if (invalidAmount) return;
     onTakeLoan(amount);
     onOpenChange(false);
   };
@@ -98,7 +100,9 @@ export function LoanModal({
               min={1000}
               value={amount}
               onChange={(e) => setAmount(Math.max(0, Number(e.target.value)))}
+              aria-invalid={invalidAmount}
             />
+            <MissingDataHint show={invalidAmount} message={t.loanMultiple} />
           </div>
 
           <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 space-y-1.5 text-xs">
@@ -131,7 +135,7 @@ export function LoanModal({
             <Button
               type="submit"
               variant="gold"
-              disabled={amount <= 0 || amount % 1000 !== 0}
+              disabled={invalidAmount}
               className="h-auto min-h-11 whitespace-normal sm:min-h-9"
             >
               {language === "en" ? "Confirm Loan" : "Confirmar Empréstimo"} (+{formatCurrency(amount)})
