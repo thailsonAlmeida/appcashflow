@@ -45,7 +45,8 @@ function subscribeMobile(onChange: () => void) {
 }
 
 export default function Home() {
-  const { language, t } = useLanguage();
+  const { language, t, restoreLanguage } = useLanguage();
+  React.useEffect(() => restoreLanguage(), [restoreLanguage]);
   const {
     gameState,
     isHydrated,
