@@ -3,14 +3,11 @@
 import * as React from "react";
 import { CashflowGameState, ComputedRatRaceMetrics } from "@/types/cashflow";
 import { formatCurrency } from "@/lib/cashflow-engine";
+import { getProfessionName } from "@/constants/professions";
 import { useLanguage } from "@/context/LanguageContext";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { HelpCircle, Plus, Trash2 } from "lucide-react";
+import { HelpTip } from "@/components/HelpTip";
+import { Plus, Trash2 } from "lucide-react";
 
 interface IncomeSectionProps {
   gameState: CashflowGameState;
@@ -27,8 +24,9 @@ export function IncomeSection({
   onOpenAddAsset,
   onRemoveInterest,
 }: IncomeSectionProps) {
-  const { t } = useLanguage();
-  const { ratRace, auditorName, professionName } = gameState;
+  const { language, t } = useLanguage();
+  const { ratRace, auditorName, professionId } = gameState;
+  const professionName = getProfessionName(professionId, language);
 
   const dividendStocks = ratRace.stocks.filter(
     (s) => (s.dividendPerShare || 0) > 0
@@ -37,20 +35,13 @@ export function IncomeSection({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
       {/* Coluna Esquerda: Tabela de INGRESSO (Idêntica à folha balanco-economico.jpeg) */}
-      <div className="lg:col-span-7 border-2 border-slate-800 dark:border-purple-700 rounded-xl overflow-hidden bg-card shadow-xs">
+      <div className="lg:col-span-7 border rounded-2xl overflow-hidden bg-card shadow-sm">
         <div className="bg-cashflow-purple text-white px-3 sm:px-4 py-2.5 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <h3 className="font-black text-sm sm:text-base tracking-wide uppercase">
+            <h3 className="font-extrabold text-sm sm:text-base tracking-wide uppercase">
               {t.incomeTitle}
             </h3>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <HelpCircle className="w-3.5 h-3.5 text-purple-200 cursor-pointer" />
-              </TooltipTrigger>
-              <TooltipContent className="max-w-xs text-xs">
-                {t.totalIncomeHelp}
-              </TooltipContent>
-            </Tooltip>
+            <HelpTip text={t.totalIncomeHelp} className="text-purple-200" />
           </div>
           <span className="text-[11px] sm:text-xs text-purple-200 font-medium">
             {t.incomeSubtitle}
@@ -67,17 +58,10 @@ export function IncomeSection({
           {/* SALÁRIO */}
           <div className="grid grid-cols-12 items-center px-3 sm:px-4 py-2.5 bg-emerald-500/5">
             <div className="col-span-8 font-semibold flex items-center gap-1.5 text-xs sm:text-sm">
-              <span className="truncate">
-                {t.salary} ({professionName}):
+              <span>
+                {t.salary} ({professionName})
               </span>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <HelpCircle className="w-3 h-3 text-muted-foreground cursor-pointer shrink-0" />
-                </TooltipTrigger>
-                <TooltipContent className="max-w-xs text-xs">
-                  {t.salaryHelp}
-                </TooltipContent>
-              </Tooltip>
+              <HelpTip text={t.salaryHelp} />
             </div>
             <div className="col-span-4 text-right font-bold text-xs sm:text-sm text-emerald-600 dark:text-emerald-400">
               {formatCurrency(ratRace.salary)}
@@ -88,22 +72,15 @@ export function IncomeSection({
           <div className="px-3 sm:px-4 py-2 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                {t.interest}:
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <HelpCircle className="w-3 h-3 text-muted-foreground cursor-pointer" />
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs text-xs">
-                    {t.interestHelp}
-                  </TooltipContent>
-                </Tooltip>
+                {t.interest}
+                <HelpTip text={t.interestHelp} />
               </span>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={() => onOpenAddAsset("interest")}
-                className="h-6 px-2 text-xs text-cashflow-purple dark:text-amber-400 no-print"
+                className="h-9 shrink-0 px-2 text-xs text-cashflow-purple dark:text-amber-400 sm:h-7 no-print"
               >
                 <Plus className="w-3 h-3 mr-1" />
                 {t.addInterest}
@@ -120,20 +97,21 @@ export function IncomeSection({
                   key={item.id}
                   className="grid grid-cols-12 items-center text-xs py-1 bg-muted/30 rounded px-2"
                 >
-                  <div className="col-span-7 font-medium truncate">
+                  <div className="col-span-7 min-w-0 break-words font-medium">
                     {item.description}
                   </div>
                   <div className="col-span-4 text-right font-semibold text-emerald-600 dark:text-emerald-400">
                     +{formatCurrency(item.cashFlow)}
                   </div>
-                  <div className="col-span-1 text-right no-print">
+                  <div className="col-span-1 flex justify-end no-print">
                     <button
                       type="button"
                       onClick={() => onRemoveInterest(item.id)}
-                      className="text-red-500 hover:text-red-700 cursor-pointer"
+                      aria-label={t.delete}
+                      className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-red-500 hover:bg-red-500/10"
                       title={t.delete}
                     >
-                      <Trash2 className="w-3.5 h-3.5 inline" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
@@ -145,22 +123,15 @@ export function IncomeSection({
           <div className="px-3 sm:px-4 py-2 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                {t.dividends}:
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <HelpCircle className="w-3 h-3 text-muted-foreground cursor-pointer" />
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs text-xs">
-                    {t.dividendsHelp}
-                  </TooltipContent>
-                </Tooltip>
+                {t.dividends}
+                <HelpTip text={t.dividendsHelp} />
               </span>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={() => onOpenAddAsset("stock")}
-                className="h-6 px-2 text-xs text-cashflow-purple dark:text-amber-400 no-print"
+                className="h-9 shrink-0 px-2 text-xs text-cashflow-purple dark:text-amber-400 sm:h-7 no-print"
               >
                 <Plus className="w-3 h-3 mr-1" />
                 {t.addStock}
@@ -179,7 +150,7 @@ export function IncomeSection({
                     key={stk.id}
                     className="grid grid-cols-12 items-center text-xs py-1 bg-muted/30 rounded px-2"
                   >
-                    <div className="col-span-8 font-medium truncate">
+                    <div className="col-span-8 min-w-0 break-words font-medium">
                       {stk.symbol} ({stk.shares} {t.sharesLabel} ×{" "}
                       {formatCurrency(stk.dividendPerShare)}{t.perMonth})
                     </div>
@@ -196,22 +167,15 @@ export function IncomeSection({
           <div className="px-3 sm:px-4 py-2 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                {t.realEstate}:
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <HelpCircle className="w-3 h-3 text-muted-foreground cursor-pointer" />
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs text-xs">
-                    {t.realEstateHelp}
-                  </TooltipContent>
-                </Tooltip>
+                {t.realEstate}
+                <HelpTip text={t.realEstateHelp} />
               </span>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={() => onOpenAddAsset("realEstate")}
-                className="h-6 px-2 text-xs text-cashflow-purple dark:text-amber-400 no-print"
+                className="h-9 shrink-0 px-2 text-xs text-cashflow-purple dark:text-amber-400 sm:h-7 no-print"
               >
                 <Plus className="w-3 h-3 mr-1" />
                 {t.addRealEstate}
@@ -228,7 +192,7 @@ export function IncomeSection({
                   key={re.id}
                   className="grid grid-cols-12 items-center text-xs py-1 bg-muted/30 rounded px-2"
                 >
-                  <div className="col-span-8 font-medium truncate">
+                  <div className="col-span-8 min-w-0 break-words font-medium">
                     {re.description}
                   </div>
                   <div
@@ -250,22 +214,15 @@ export function IncomeSection({
           <div className="px-3 sm:px-4 py-2 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                {t.businesses}:
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <HelpCircle className="w-3 h-3 text-muted-foreground cursor-pointer" />
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs text-xs">
-                    {t.businessesHelp}
-                  </TooltipContent>
-                </Tooltip>
+                {t.businesses}
+                <HelpTip text={t.businessesHelp} />
               </span>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={() => onOpenAddAsset("business")}
-                className="h-6 px-2 text-xs text-cashflow-purple dark:text-amber-400 no-print"
+                className="h-9 shrink-0 px-2 text-xs text-cashflow-purple dark:text-amber-400 sm:h-7 no-print"
               >
                 <Plus className="w-3 h-3 mr-1" />
                 {t.addBusiness}
@@ -282,7 +239,7 @@ export function IncomeSection({
                   key={biz.id}
                   className="grid grid-cols-12 items-center text-xs py-1 bg-muted/30 rounded px-2"
                 >
-                  <div className="col-span-8 font-medium truncate">
+                  <div className="col-span-8 min-w-0 break-words font-medium">
                     {biz.description}
                   </div>
                   <div
@@ -303,11 +260,11 @@ export function IncomeSection({
       </div>
 
       {/* Coluna Direita: Auditor, Ingresso Passivo e Total Ingressos (Fiel à folha balanco-economico.jpeg) */}
-      <div className="lg:col-span-5 flex flex-col justify-between gap-4 border-2 border-slate-800 dark:border-purple-700 rounded-xl p-4 sm:p-5 bg-card shadow-xs">
+      <div className="lg:col-span-5 flex flex-col justify-between gap-4 border rounded-2xl p-4 sm:p-5 bg-card shadow-sm">
         {/* Bloco Auditor */}
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <span className="bg-cashflow-purple text-white text-xs font-black uppercase px-2.5 py-1 rounded">
+            <span className="bg-cashflow-purple text-white text-xs font-extrabold uppercase px-2.5 py-1 rounded">
               {t.auditor}
             </span>
             <span className="text-[11px] text-muted-foreground">
@@ -330,20 +287,13 @@ export function IncomeSection({
           <div className="flex items-center justify-between">
             <span className="text-xs sm:text-sm font-bold flex items-center gap-1.5">
               {t.passiveIncomeLabel} =
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <HelpCircle className="w-3.5 h-3.5 text-muted-foreground cursor-pointer shrink-0" />
-                </TooltipTrigger>
-                <TooltipContent className="max-w-xs text-xs">
-                  {t.passiveIncomeCalcHelp}
-                </TooltipContent>
-              </Tooltip>
+              <HelpTip text={t.passiveIncomeCalcHelp} />
             </span>
-            <span className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400 border-b-2 border-emerald-600 px-2">
+            <span className="text-lg sm:text-xl font-extrabold text-emerald-600 dark:text-emerald-400 border-b-2 border-emerald-600 px-2">
               {formatCurrency(metrics.passiveIncome)}
             </span>
           </div>
-          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">
+          <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
             ({t.interest} + {t.dividends} + {t.realEstate} + {t.businesses})
           </p>
         </div>
@@ -354,20 +304,13 @@ export function IncomeSection({
             <div>
               <div className="text-[11px] uppercase font-bold text-muted-foreground flex items-center gap-1">
                 {t.salary} + {t.passiveIncomeLabel}
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <HelpCircle className="w-3 h-3 text-muted-foreground cursor-pointer shrink-0" />
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs text-xs">
-                    {t.totalIncomeHelp}
-                  </TooltipContent>
-                </Tooltip>
+                <HelpTip text={t.totalIncomeHelp} />
               </div>
-              <div className="text-sm sm:text-base font-black uppercase tracking-tight">
-                {t.totalIncome}:
+              <div className="text-sm sm:text-base font-extrabold uppercase tracking-tight">
+                {t.totalIncome}
               </div>
             </div>
-            <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 border-b-4 border-double border-slate-800 dark:border-amber-400 px-2 shrink-0">
+            <div className="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 border-b-4 border-double border-slate-800 dark:border-amber-400 px-2 shrink-0">
               {formatCurrency(metrics.totalIncome)}
             </div>
           </div>

@@ -7,15 +7,10 @@ import { useLanguage } from "@/context/LanguageContext";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { HelpTip } from "@/components/HelpTip";
 import {
   ArrowRight,
   Eye,
-  HelpCircle,
   Rocket,
   Sparkles,
   TrendingUp,
@@ -24,6 +19,7 @@ import {
 interface FreedomProgressBarProps {
   metrics: ComputedRatRaceMetrics;
   phase: GamePhase;
+  hasExited: boolean;
   onEnterFastTrack: () => void;
   onSwitchPhaseView: (phase: GamePhase) => void;
 }
@@ -31,6 +27,7 @@ interface FreedomProgressBarProps {
 export function FreedomProgressBar({
   metrics,
   phase,
+  hasExited,
   onEnterFastTrack,
   onSwitchPhaseView,
 }: FreedomProgressBarProps) {
@@ -56,7 +53,7 @@ export function FreedomProgressBar({
         <div className="flex-1 space-y-2">
           {/* Header Row: Title & Percentage */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
               <div
                 className={`p-1.5 rounded-lg ${
                   canExitRatRace
@@ -66,25 +63,12 @@ export function FreedomProgressBar({
               >
                 <TrendingUp className="w-4 h-4" />
               </div>
-              <span className="text-xs sm:text-sm font-bold tracking-tight text-foreground">
-                {t.freedomMeterTitle}
+              <span className="min-w-0 text-sm font-bold tracking-tight text-foreground">
+                {t.freedomMeterTitle}{" "}
+                <HelpTip text={t.freedomMeterHelp} className="align-text-bottom" />
               </span>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    className="text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-                    aria-label={t.rules}
-                  >
-                    <HelpCircle className="w-3.5 h-3.5" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent className="max-w-xs text-xs">
-                  {t.freedomMeterHelp}
-                </TooltipContent>
-              </Tooltip>
               {canExitRatRace && (
-                <Badge variant="gold" className="animate-bounce text-[10px] sm:text-xs font-bold py-0.5">
+                <Badge variant="gold" className="text-[10px] sm:text-xs font-bold py-0.5">
                   <Sparkles className="w-3 h-3 mr-1" />
                   {t.targetReached}
                 </Badge>
@@ -102,7 +86,7 @@ export function FreedomProgressBar({
           <Progress value={freedomPercentage} className="h-3 sm:h-3.5" />
 
           {/* Metrics summary row - clean wrap on mobile */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px] sm:text-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
             <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 font-medium">
               <span className="text-muted-foreground">
                 {t.passiveIncomeLabel}:{" "}
@@ -135,25 +119,25 @@ export function FreedomProgressBar({
 
         {/* Action Button: Full width on mobile, auto on desktop */}
         <div className="shrink-0 w-full md:w-auto pt-1 md:pt-0">
-          {phase === "RAT_RACE" && canExitRatRace && (
+          {phase === "RAT_RACE" && (canExitRatRace || hasExited) && (
             <Button
               variant="gold"
               size="lg"
               onClick={onEnterFastTrack}
-              className="w-full md:w-auto gap-2 shadow-lg animate-pulse font-bold"
+              className="w-full md:w-auto gap-2 shadow-lg font-bold"
             >
               <Rocket className="w-5 h-5 shrink-0" />
-              <span>{t.exitRatRaceBtn}</span>
+              <span>{hasExited ? t.backToFastTrackBtn : t.exitRatRaceBtn}</span>
               <ArrowRight className="w-4 h-4 shrink-0" />
             </Button>
           )}
 
-          {phase === "RAT_RACE" && !canExitRatRace && (
+          {phase === "RAT_RACE" && !canExitRatRace && !hasExited && (
             <Button
               variant="outline"
               size="sm"
               onClick={() => onSwitchPhaseView("FAST_TRACK")}
-              className="w-full md:w-auto text-xs gap-1.5 h-8.5 bg-background/80 hover:bg-accent"
+              className="w-full md:w-auto text-xs gap-1.5 h-11 sm:h-9 bg-background/80 hover:bg-accent"
             >
               <Eye className="w-3.5 h-3.5 text-muted-foreground" />
               <span>{t.peekFastTrackBtn}</span>
@@ -165,7 +149,7 @@ export function FreedomProgressBar({
               variant="outline"
               size="sm"
               onClick={() => onSwitchPhaseView("RAT_RACE")}
-              className="w-full md:w-auto text-xs gap-1.5 h-8.5 bg-background/80 hover:bg-accent"
+              className="w-full md:w-auto text-xs gap-1.5 h-11 sm:h-9 bg-background/80 hover:bg-accent"
             >
               <Eye className="w-3.5 h-3.5 text-muted-foreground" />
               <span>{t.backToRatRaceBtn}</span>

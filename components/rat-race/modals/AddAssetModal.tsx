@@ -75,6 +75,7 @@ const STOCK_PRESETS = [
 const REAL_ESTATE_PRESETS = [
   {
     description: "Casa 3/2 (3 Quartos / 2 Banheiros)",
+    descriptionEn: "3/2 House (3 Beds / 2 Baths)",
     cost: 65000,
     downPayment: 5000,
     mortgage: 60000,
@@ -82,6 +83,7 @@ const REAL_ESTATE_PRESETS = [
   },
   {
     description: "Condomínio 2/1 (2 Quartos / 1 Banheiro)",
+    descriptionEn: "2/1 Condo (2 Beds / 1 Bath)",
     cost: 40000,
     downPayment: 4000,
     mortgage: 36000,
@@ -89,6 +91,7 @@ const REAL_ESTATE_PRESETS = [
   },
   {
     description: "Duplex (2 Unidades)",
+    descriptionEn: "Duplex (2 Units)",
     cost: 75000,
     downPayment: 7000,
     mortgage: 68000,
@@ -96,6 +99,7 @@ const REAL_ESTATE_PRESETS = [
   },
   {
     description: "4-Plex (4 Unidades)",
+    descriptionEn: "4-Plex (4 Units)",
     cost: 100000,
     downPayment: 15000,
     mortgage: 85000,
@@ -103,6 +107,7 @@ const REAL_ESTATE_PRESETS = [
   },
   {
     description: "8-Plex (8 Unidades)",
+    descriptionEn: "8-Plex (8 Units)",
     cost: 220000,
     downPayment: 32000,
     mortgage: 188000,
@@ -110,6 +115,7 @@ const REAL_ESTATE_PRESETS = [
   },
   {
     description: "Complexo 24 Apartamentos",
+    descriptionEn: "24-Unit Apartment Complex",
     cost: 550000,
     downPayment: 50000,
     mortgage: 500000,
@@ -129,6 +135,7 @@ export function AddAssetModal({
   onAddInterest,
 }: AddAssetModalProps) {
   const { language, t } = useLanguage();
+  const tr = (pt: string, en: string) => (language === "en" ? en : pt);
   const [tab, setTab] = React.useState<string>(defaultTab);
   const [deductCash, setDeductCash] = React.useState(true);
 
@@ -139,29 +146,36 @@ export function AddAssetModal({
   const [dividendPerShare, setDividendPerShare] = React.useState("0");
 
   // Real Estate State
-  const [reDesc, setReDesc] = React.useState("Casa 3/2");
+  const [reDescInput, setReDesc] = React.useState<string | null>(null);
+  const reDesc = reDescInput ?? tr("Casa 3/2", "3/2 House");
   const [reCost, setReCost] = React.useState("65000");
   const [reDown, setReDown] = React.useState("5000");
   const [reMortgage, setReMortgage] = React.useState("60000");
   const [reCashflow, setReCashflow] = React.useState("200");
 
   // Business State
-  const [bizDesc, setBizDesc] = React.useState("Lavanderia Automática");
+  const [bizDescInput, setBizDesc] = React.useState<string | null>(null);
+  const bizDesc = bizDescInput ?? tr("Lavanderia Automática", "Laundromat");
   const [bizCost, setBizCost] = React.useState("30000");
   const [bizDown, setBizDown] = React.useState("5000");
   const [bizLiability, setBizLiability] = React.useState("25000");
   const [bizCashflow, setBizCashflow] = React.useState("500");
 
   // Interest State
-  const [intDesc, setIntDesc] = React.useState("Certificado de Depósito (CD)");
+  const [intDescInput, setIntDesc] = React.useState<string | null>(null);
+  const intDesc =
+    intDescInput ??
+    tr("Certificado de Depósito (CD)", "Certificate of Deposit (CD)");
   const [intPrincipal, setIntPrincipal] = React.useState("4000");
   const [intCashflow, setIntCashflow] = React.useState("20");
 
-  React.useEffect(() => {
-    if (open) {
-      setTab(defaultTab);
-    }
-  }, [open, defaultTab]);
+  // Ao abrir, volta para a aba pedida (ajuste de estado durante a renderização)
+  const openKey = open ? defaultTab : null;
+  const [lastOpenKey, setLastOpenKey] = React.useState(openKey);
+  if (openKey !== lastOpenKey) {
+    setLastOpenKey(openKey);
+    if (open) setTab(defaultTab);
+  }
 
   // Auto-calculate mortgage when cost or downpayment changes
   const handleReCostOrDownChange = (newCost: string, newDown: string) => {
@@ -262,12 +276,12 @@ export function AddAssetModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <div className="flex items-center justify-between pr-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <DialogTitle className="flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-emerald-500" />
               {language === "en" ? "Buy New Asset (Small / Big Deals)" : "Adquirir Novo Ativo (Pequenos / Grandes Negócios)"}
             </DialogTitle>
-            <Badge variant="success">
+            <Badge variant="success" className="shrink-0">
               {t.cashOnHand}: {formatCurrency(cashOnHand)}
             </Badge>
           </div>
@@ -280,22 +294,22 @@ export function AddAssetModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Tabs value={tab} onValueChange={setTab} className="w-full">
-            <TabsList className="grid grid-cols-4 w-full">
+            <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
               <TabsTrigger value="realEstate" className="text-xs gap-1">
                 <Building2 className="w-3.5 h-3.5" />
-                <span className="truncate">{t.realEstate}</span>
+                <span className="min-w-0 whitespace-normal leading-tight">{t.realEstate}</span>
               </TabsTrigger>
               <TabsTrigger value="stock" className="text-xs gap-1">
                 <TrendingUp className="w-3.5 h-3.5" />
-                <span className="truncate">{t.stocksCDsLabel}</span>
+                <span className="min-w-0 whitespace-normal leading-tight">{t.stocksCDsLabel}</span>
               </TabsTrigger>
               <TabsTrigger value="business" className="text-xs gap-1">
                 <Briefcase className="w-3.5 h-3.5" />
-                <span className="truncate">{t.businesses}</span>
+                <span className="min-w-0 whitespace-normal leading-tight">{t.businesses}</span>
               </TabsTrigger>
               <TabsTrigger value="interest" className="text-xs gap-1">
                 <Percent className="w-3.5 h-3.5" />
-                <span className="truncate">{t.interest}</span>
+                <span className="min-w-0 whitespace-normal leading-tight">{t.interest}</span>
               </TabsTrigger>
             </TabsList>
 
@@ -303,7 +317,10 @@ export function AddAssetModal({
             <TabsContent value="realEstate" className="space-y-3 pt-2">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">
-                  Atalhos de Cartas Clássicas (Reconhecimento Rápido):
+                  {tr(
+                    "Atalhos de Cartas Clássicas (Reconhecimento Rápido):",
+                    "Classic Card Shortcuts:"
+                  )}
                 </Label>
                 <div className="flex flex-wrap gap-1.5">
                   {REAL_ESTATE_PRESETS.map((preset) => (
@@ -311,15 +328,16 @@ export function AddAssetModal({
                       type="button"
                       key={preset.description}
                       onClick={() => {
-                        setReDesc(preset.description);
+                        setReDesc(tr(preset.description, preset.descriptionEn));
                         setReCost(String(preset.cost));
                         setReDown(String(preset.downPayment));
                         setReMortgage(String(preset.mortgage));
                         setReCashflow(String(preset.cashFlow));
                       }}
-                      className="text-xs px-2.5 py-1 rounded-md border bg-muted/50 hover:bg-amber-500/20 hover:border-amber-500 transition-colors cursor-pointer"
+                      className="min-h-10 sm:min-h-0 text-xs px-3 py-1.5 rounded-lg border bg-muted/50 hover:bg-amber-500/20 hover:border-amber-500 transition-colors cursor-pointer"
                     >
-                      {preset.description.split(" (")[0]} (Entr:{" "}
+                      {tr(preset.description, preset.descriptionEn).split(" (")[0]}{" "}
+                      ({tr("Entr", "Down")}:{" "}
                       {formatCurrency(preset.downPayment)})
                     </button>
                   ))}
@@ -327,19 +345,24 @@ export function AddAssetModal({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="reDesc">Descrição do Bem Material (Imóvel)</Label>
+                <Label htmlFor="reDesc">
+                  {tr("Descrição do Bem Material (Imóvel)", "Property Description")}
+                </Label>
                 <Input
                   id="reDesc"
                   value={reDesc}
                   onChange={(e) => setReDesc(e.target.value)}
-                  placeholder="Ex: Casa 3/2, Condomínio 2/1, 4-Plex..."
+                  placeholder={tr(
+                    "Ex: Casa 3/2, Condomínio 2/1, 4-Plex...",
+                    "e.g. 3/2 House, 2/1 Condo, 4-Plex..."
+                  )}
                   required
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 items-end gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="reCost">Custo Total ($)</Label>
+                  <Label htmlFor="reCost">{tr("Custo Total ($)", "Total Cost ($)")}</Label>
                   <Input
                     id="reCost"
                     type="number"
@@ -351,7 +374,9 @@ export function AddAssetModal({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="reDown">Pagamento Inicial / Entrada ($)</Label>
+                  <Label htmlFor="reDown">
+                    {tr("Pagamento Inicial / Entrada ($)", "Down Payment ($)")}
+                  </Label>
                   <Input
                     id="reDown"
                     type="number"
@@ -364,9 +389,9 @@ export function AddAssetModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 items-end gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="reMortgage">Hipoteca ($)</Label>
+                  <Label htmlFor="reMortgage">{tr("Hipoteca ($)", "Mortgage ($)")}</Label>
                   <Input
                     id="reMortgage"
                     type="number"
@@ -377,7 +402,7 @@ export function AddAssetModal({
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="reCashflow" className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                    Fluxo de Caixa Mensal ($)
+                    {tr("Fluxo de Caixa Mensal ($)", "Monthly Cash Flow ($)")}
                   </Label>
                   <Input
                     id="reCashflow"
@@ -394,7 +419,7 @@ export function AddAssetModal({
             <TabsContent value="stock" className="space-y-3 pt-2">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">
-                  Atalhos de Ações Clássicas do Jogo:
+                  {tr("Atalhos de Ações Clássicas do Jogo:", "Classic Stock Shortcuts:")}
                 </Label>
                 <div className="flex flex-wrap gap-1.5">
                   {STOCK_PRESETS.map((p) => (
@@ -407,7 +432,7 @@ export function AddAssetModal({
                         setDividendPerShare(String(p.div));
                         if (p.div > 0) setShares("1");
                       }}
-                      className="text-xs px-2.5 py-1 rounded-md border bg-muted/50 hover:bg-cyan-500/20 hover:border-cyan-500 transition-colors cursor-pointer"
+                      className="min-h-10 sm:min-h-0 text-xs px-3 py-1.5 rounded-lg border bg-muted/50 hover:bg-cyan-500/20 hover:border-cyan-500 transition-colors cursor-pointer"
                     >
                       <strong>{p.symbol}</strong> ({formatCurrency(p.price)})
                     </button>
@@ -415,19 +440,23 @@ export function AddAssetModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 items-end gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="symbol">Código / Nome (Ação, Fundo, CD)</Label>
+                  <Label htmlFor="symbol">
+                    {tr("Código / Nome (Ação, Fundo, CD)", "Symbol / Name (Stock, Fund, CD)")}
+                  </Label>
                   <Input
                     id="symbol"
                     value={symbol}
                     onChange={(e) => setSymbol(e.target.value)}
-                    placeholder="Ex: OK4U, ON2U, MYT4U, 2BIG"
+                    placeholder={tr("Ex: OK4U, ON2U, MYT4U, 2BIG", "e.g. OK4U, ON2U, MYT4U, 2BIG")}
                     required
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="shares">Nº de Ações / Cotas</Label>
+                  <Label htmlFor="shares">
+                    {tr("Nº de Ações / Cotas", "Number of Shares")}
+                  </Label>
                   <Input
                     id="shares"
                     type="number"
@@ -439,9 +468,11 @@ export function AddAssetModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 items-end gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="costPerShare">Custo por Ação ($)</Label>
+                  <Label htmlFor="costPerShare">
+                    {tr("Custo por Ação ($)", "Cost per Share ($)")}
+                  </Label>
                   <Input
                     id="costPerShare"
                     type="number"
@@ -453,7 +484,7 @@ export function AddAssetModal({
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="dividendPerShare" className="text-emerald-600 dark:text-emerald-400">
-                    Dividendo Mensal por Ação ($)
+                    {tr("Dividendo Mensal por Ação ($)", "Monthly Dividend per Share ($)")}
                   </Label>
                   <Input
                     id="dividendPerShare"
@@ -466,7 +497,7 @@ export function AddAssetModal({
               </div>
 
               <div className="p-3 rounded-lg bg-muted/60 flex justify-between items-center text-xs">
-                <span>Custo Total da Compra:</span>
+                <span>{tr("Custo Total da Compra:", "Total Purchase Cost:")}</span>
                 <span className="font-bold text-sm">
                   {formatCurrency(
                     (Number(shares) || 0) * (Number(costPerShare) || 0)
@@ -478,19 +509,24 @@ export function AddAssetModal({
             {/* ABA NEGÓCIOS */}
             <TabsContent value="business" className="space-y-3 pt-2">
               <div className="space-y-1.5">
-                <Label htmlFor="bizDesc">Descrição do Negócio</Label>
+                <Label htmlFor="bizDesc">
+                  {tr("Descrição do Negócio", "Business Description")}
+                </Label>
                 <Input
                   id="bizDesc"
                   value={bizDesc}
                   onChange={(e) => setBizDesc(e.target.value)}
-                  placeholder="Ex: Franquia, Lavanderia, Empresa de Software..."
+                  placeholder={tr(
+                    "Ex: Franquia, Lavanderia, Empresa de Software...",
+                    "e.g. Franchise, Laundromat, Software Company..."
+                  )}
                   required
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 items-end gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="bizCost">Custo Total ($)</Label>
+                  <Label htmlFor="bizCost">{tr("Custo Total ($)", "Total Cost ($)")}</Label>
                   <Input
                     id="bizCost"
                     type="number"
@@ -502,7 +538,9 @@ export function AddAssetModal({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="bizDown">Pagamento Inicial ($)</Label>
+                  <Label htmlFor="bizDown">
+                    {tr("Pagamento Inicial ($)", "Down Payment ($)")}
+                  </Label>
                   <Input
                     id="bizDown"
                     type="number"
@@ -515,9 +553,11 @@ export function AddAssetModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 items-end gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="bizLiability">Obrigação / Passivo ($)</Label>
+                  <Label htmlFor="bizLiability">
+                    {tr("Obrigação / Passivo ($)", "Liability ($)")}
+                  </Label>
                   <Input
                     id="bizLiability"
                     type="number"
@@ -528,7 +568,7 @@ export function AddAssetModal({
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="bizCashflow" className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                    Fluxo de Caixa Mensal ($)
+                    {tr("Fluxo de Caixa Mensal ($)", "Monthly Cash Flow ($)")}
                   </Label>
                   <Input
                     id="bizCashflow"
@@ -544,19 +584,26 @@ export function AddAssetModal({
             {/* ABA JUROS */}
             <TabsContent value="interest" className="space-y-3 pt-2">
               <div className="space-y-1.5">
-                <Label htmlFor="intDesc">Descrição da Renda de Juros</Label>
+                <Label htmlFor="intDesc">
+                  {tr("Descrição da Renda de Juros", "Interest Income Description")}
+                </Label>
                 <Input
                   id="intDesc"
                   value={intDesc}
                   onChange={(e) => setIntDesc(e.target.value)}
-                  placeholder="Ex: Certificado de Depósito, Título Público..."
+                  placeholder={tr(
+                    "Ex: Certificado de Depósito, Título Público...",
+                    "e.g. Certificate of Deposit, Government Bond..."
+                  )}
                   required
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 items-end gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="intPrincipal">Valor Principal Investido ($)</Label>
+                  <Label htmlFor="intPrincipal">
+                    {tr("Valor Principal Investido ($)", "Principal Invested ($)")}
+                  </Label>
                   <Input
                     id="intPrincipal"
                     type="number"
@@ -567,7 +614,7 @@ export function AddAssetModal({
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="intCashflow" className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                    Juros Mensais Recebidos ($)
+                    {tr("Juros Mensais Recebidos ($)", "Monthly Interest Received ($)")}
                   </Label>
                   <Input
                     id="intCashflow"
@@ -600,7 +647,7 @@ export function AddAssetModal({
                 type="button"
                 variant="gold"
                 size="sm"
-                className="w-full text-xs"
+                className="h-auto min-h-11 w-full whitespace-normal py-2 text-xs"
                 onClick={() => onTakeBankLoan(suggestedLoan)}
               >
                 <Landmark className="w-3.5 h-3.5" />
@@ -617,7 +664,7 @@ export function AddAssetModal({
               id="deductCash"
               checked={deductCash}
               onChange={(e) => setDeductCash(e.target.checked)}
-              className="rounded border-input h-4 w-4 accent-purple-800 cursor-pointer"
+              className="rounded border-input h-5 w-5 shrink-0 accent-purple-800 cursor-pointer"
             />
             <Label htmlFor="deductCash" className="text-xs cursor-pointer">
               {language === "en"

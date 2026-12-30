@@ -41,7 +41,7 @@ export function LoanModal({
 
   const handleConfirm = (e: React.FormEvent) => {
     e.preventDefault();
-    if (amount <= 0) return;
+    if (amount <= 0 || amount % 1000 !== 0) return;
     onTakeLoan(amount);
     onOpenChange(false);
   };
@@ -50,7 +50,7 @@ export function LoanModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <div className="flex items-center justify-between pr-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <DialogTitle className="flex items-center gap-2">
               <Landmark className="w-5 h-5 text-amber-500" />
               {t.bankLoanBtn}
@@ -102,7 +102,7 @@ export function LoanModal({
           </div>
 
           <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 space-y-1.5 text-xs">
-            <div className="flex justify-between">
+            <div className="flex flex-wrap justify-between gap-x-3">
               <span className="text-muted-foreground">
                 {language === "en" ? "You receive in Cash on Hand:" : "Você recebe agora no Caixa:"}
               </span>
@@ -110,7 +110,7 @@ export function LoanModal({
                 +{formatCurrency(amount)} ({t.cashOnHand}: {formatCurrency(cashOnHand + amount)})
               </span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex flex-wrap justify-between gap-x-3">
               <span className="text-muted-foreground">
                 {language === "en" ? "Added to Monthly Expenses (10%):" : "Aumento nos Gastos Mensais (10%):"}
               </span>
@@ -128,7 +128,12 @@ export function LoanModal({
             >
               {t.cancel}
             </Button>
-            <Button type="submit" variant="gold">
+            <Button
+              type="submit"
+              variant="gold"
+              disabled={amount <= 0 || amount % 1000 !== 0}
+              className="h-auto min-h-11 whitespace-normal sm:min-h-9"
+            >
               {language === "en" ? "Confirm Loan" : "Confirmar Empréstimo"} (+{formatCurrency(amount)})
             </Button>
           </DialogFooter>

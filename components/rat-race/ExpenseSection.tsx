@@ -6,16 +6,11 @@ import { formatCurrency } from "@/lib/cashflow-engine";
 import { useLanguage } from "@/context/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { HelpTip } from "@/components/HelpTip";
 import {
   Baby,
   CheckCircle2,
   Coins,
-  HelpCircle,
   Minus,
   Plus,
 } from "lucide-react";
@@ -85,13 +80,13 @@ export function ExpenseSection({
       paidOff: false,
     },
     {
-      label: `${t.childExpenses} (${childrenCount}x ${formatCurrency(perChildCost)}):`,
+      label: `${t.childExpenses} (${childrenCount}x ${formatCurrency(perChildCost)})`,
       tooltip: t.childExpensesHelp.replace("{cost}", formatCurrency(perChildCost)),
       amount: metrics.childrenExpense,
       paidOff: false,
     },
     {
-      label: `${t.bankLoanExpense}:`,
+      label: t.bankLoanExpense,
       tooltip: t.bankLoanExpenseHelp,
       amount: metrics.bankLoanExpense,
       paidOff: false,
@@ -102,27 +97,20 @@ export function ExpenseSection({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
       {/* Coluna Esquerda: Tabela de GASTOS (Fiel a balanco-economico.jpeg) */}
-      <div className="lg:col-span-7 border-2 border-slate-800 dark:border-purple-700 rounded-xl overflow-hidden bg-card shadow-xs">
-        <div className="bg-cashflow-purple text-white px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <h3 className="font-black text-sm sm:text-base tracking-wide uppercase">
+      <div className="lg:col-span-7 border rounded-2xl overflow-hidden bg-card shadow-sm">
+        <div className="bg-cashflow-purple text-white px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <h3 className="font-extrabold text-sm sm:text-base tracking-wide uppercase">
               {t.expensesTitle}
             </h3>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <HelpCircle className="w-3.5 h-3.5 text-purple-200 cursor-pointer" />
-              </TooltipTrigger>
-              <TooltipContent className="max-w-xs text-xs">
-                {t.totalExpensesHelp}
-              </TooltipContent>
-            </Tooltip>
+            <HelpTip text={t.totalExpensesHelp} className="text-purple-200" />
           </div>
           <Button
             type="button"
             size="sm"
             variant="ghost"
             onClick={onOpenPayDebt}
-            className="h-6 px-2 text-xs text-amber-300 hover:text-amber-200 hover:bg-white/10 no-print truncate max-w-[200px] sm:max-w-none"
+            className="h-9 shrink-0 px-2 text-xs text-amber-300 hover:bg-white/10 hover:text-amber-200 sm:h-7 no-print"
           >
             <span className="hidden sm:inline">{t.payDebtToReduceExpenses}</span>
             <span className="sm:hidden">{t.payDebtsBtn} →</span>
@@ -137,31 +125,26 @@ export function ExpenseSection({
                 row.highlightBank ? "bg-red-500/10" : ""
               }`}
             >
-              <div className="col-span-8 flex items-center gap-1.5 min-w-0">
+              <div className="col-span-8 flex min-w-0 items-center gap-2">
                 <span
-                  className={`truncate ${
+                  className={`min-w-0 break-words text-sm ${
                     row.paidOff
-                      ? "line-through text-muted-foreground text-xs"
-                      : "font-medium text-xs sm:text-sm"
+                      ? "line-through text-muted-foreground"
+                      : "font-medium"
                   }`}
                 >
                   {row.label}
                 </span>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <HelpCircle className="w-3 h-3 text-muted-foreground cursor-pointer shrink-0" />
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs text-xs">{row.tooltip}</TooltipContent>
-                </Tooltip>
+                <HelpTip text={row.tooltip} />
                 {row.paidOff && (
-                  <Badge variant="success" className="text-[10px] py-0 px-1.5 ml-1 shrink-0">
+                  <Badge variant="success" className="text-[11px] py-0 px-1.5 ml-1 shrink-0">
                     <CheckCircle2 className="w-2.5 h-2.5 mr-0.5" />
                     {t.paidOffBadge}
                   </Badge>
                 )}
               </div>
               <div
-                className={`col-span-4 text-right font-semibold text-xs sm:text-sm ${
+                className={`col-span-4 text-right text-sm font-semibold ${
                   row.amount > 0
                     ? "text-red-600 dark:text-red-400"
                     : "text-muted-foreground"
@@ -175,24 +158,17 @@ export function ExpenseSection({
       </div>
 
       {/* Coluna Direita: Caixa Número de Filhos, Total Gastos e Fluxo de Caixa Mensal */}
-      <div className="lg:col-span-5 flex flex-col justify-between gap-4 border-2 border-slate-800 dark:border-purple-700 rounded-xl p-4 sm:p-5 bg-card shadow-xs">
+      <div className="lg:col-span-5 flex flex-col justify-between gap-4 border rounded-2xl p-4 sm:p-5 bg-card shadow-sm">
         {/* Caixa: Número de Filhos (Idêntico ao retângulo na folha física) */}
         <div className="border-2 border-slate-700 dark:border-purple-600 rounded-xl p-3.5 sm:p-4 space-y-3 bg-muted/20">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <div className="text-xs sm:text-sm font-black uppercase flex items-center gap-1.5">
+              <div className="text-xs sm:text-sm font-extrabold uppercase flex items-center gap-1.5">
                 <Baby className="w-4 h-4 text-cyan-500 shrink-0" />
-                <span>{t.numberOfChildren}:</span>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <HelpCircle className="w-3.5 h-3.5 text-muted-foreground cursor-pointer shrink-0" />
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs text-xs">
-                    {t.childrenSubtext}
-                  </TooltipContent>
-                </Tooltip>
+                <span>{t.numberOfChildren}</span>
+                <HelpTip text={t.childrenSubtext} />
               </div>
-              <div className="text-[10px] sm:text-[11px] text-muted-foreground">
+              <div className="text-[11px] sm:text-xs text-muted-foreground">
                 {t.childrenSubtext}
               </div>
             </div>
@@ -204,12 +180,12 @@ export function ExpenseSection({
                 variant="outline"
                 disabled={childrenCount <= 0}
                 onClick={onRemoveChild}
-                className="h-7 w-7 sm:h-8 sm:w-8"
-                aria-label="Remover filho"
+                className="h-11 w-11 sm:h-8 sm:w-8"
+                aria-label={`${t.numberOfChildren} -1`}
               >
                 <Minus className="w-3.5 h-3.5" />
               </Button>
-              <span className="text-lg sm:text-xl font-black w-6 sm:w-8 text-center">
+              <span className="text-lg sm:text-xl font-extrabold w-6 sm:w-8 text-center">
                 {childrenCount}
               </span>
               <Button
@@ -218,8 +194,8 @@ export function ExpenseSection({
                 variant="outline"
                 disabled={childrenCount >= 3}
                 onClick={onAddChild}
-                className="h-7 w-7 sm:h-8 sm:w-8"
-                aria-label="Adicionar filho"
+                className="h-11 w-11 sm:h-8 sm:w-8"
+                aria-label={t.addChildBtn}
               >
                 <Plus className="w-3.5 h-3.5" />
               </Button>
@@ -228,7 +204,7 @@ export function ExpenseSection({
 
           <div className="flex items-center justify-between pt-2 border-t border-slate-300 dark:border-purple-800 text-xs">
             <span className="font-semibold text-muted-foreground">
-              {t.costPerChild}:
+              {t.costPerChild}
             </span>
             <span className="font-bold text-xs sm:text-sm">
               {formatCurrency(perChildCost)} / {t.addChildBtn.replace("+1 ", "").toLowerCase()}
@@ -238,18 +214,11 @@ export function ExpenseSection({
 
         {/* Total Gastos */}
         <div className="py-2 border-b-2 border-slate-800 dark:border-purple-700 flex items-baseline justify-between gap-2">
-          <div className="text-sm sm:text-base font-black uppercase flex items-center gap-1.5">
-            {t.totalExpenses}:
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <HelpCircle className="w-3.5 h-3.5 text-muted-foreground cursor-pointer shrink-0" />
-              </TooltipTrigger>
-              <TooltipContent className="max-w-xs text-xs">
-                {t.totalExpensesHelp}
-              </TooltipContent>
-            </Tooltip>
+          <div className="text-sm sm:text-base font-extrabold uppercase flex items-center gap-1.5">
+            {t.totalExpenses}
+            <HelpTip text={t.totalExpensesHelp} />
           </div>
-          <div className="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400 shrink-0">
+          <div className="text-xl sm:text-2xl font-extrabold text-rose-600 dark:text-rose-400 shrink-0">
             {formatCurrency(metrics.totalExpenses)}
           </div>
         </div>
@@ -258,16 +227,9 @@ export function ExpenseSection({
         <div className="rounded-xl bg-gradient-to-br from-amber-500/15 via-emerald-500/10 to-amber-500/15 border-2 border-amber-500/60 p-3.5 sm:p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <div className="text-xs sm:text-sm font-black uppercase tracking-tight flex items-center gap-1">
-                {t.monthlyCashflow}:
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <HelpCircle className="w-3.5 h-3.5 text-muted-foreground cursor-pointer shrink-0" />
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs text-xs">
-                    {t.monthlyCashflowHelp.replace("{income}", formatCurrency(metrics.totalIncome)).replace("{expenses}", formatCurrency(metrics.totalExpenses))}
-                  </TooltipContent>
-                </Tooltip>
+              <div className="text-xs sm:text-sm font-extrabold uppercase tracking-tight flex items-center gap-1">
+                {t.monthlyCashflow}
+                <HelpTip text={t.monthlyCashflowHelp.replace("{income}", formatCurrency(metrics.totalIncome)).replace("{expenses}", formatCurrency(metrics.totalExpenses))} />
               </div>
               <div className="text-[11px] sm:text-xs font-semibold text-amber-700 dark:text-amber-300">
                 {t.monthlyCashflowSubtext}
@@ -275,7 +237,7 @@ export function ExpenseSection({
             </div>
 
             <div
-              className={`text-xl sm:text-2xl md:text-3xl font-black shrink-0 ${
+              className={`text-xl sm:text-2xl md:text-3xl font-extrabold shrink-0 ${
                 metrics.monthlyCashFlow >= 0
                   ? "text-emerald-600 dark:text-emerald-400"
                   : "text-red-600 dark:text-red-400"
@@ -290,7 +252,7 @@ export function ExpenseSection({
             variant="gold"
             size="sm"
             onClick={onReceivePayday}
-            className="w-full gap-2 no-print font-bold text-xs sm:text-sm h-9"
+            className="h-12 w-full gap-2 text-sm font-bold sm:h-10 no-print"
           >
             <Coins className="w-4 h-4 shrink-0" />
             <span className="truncate">

@@ -81,16 +81,16 @@ export function FastTrackBusinessModal({
   onBuyBusiness,
 }: FastTrackBusinessModalProps) {
   const { language, t } = useLanguage();
-  const [description, setDescription] = React.useState(
-    language === "en" ? "Sandwich Franchise (60 Stores)" : "Franquia de Sanduíches (60 Lojas)"
-  );
+  // O nome padrão acompanha o idioma até o jogador digitar outro
+  const [descriptionInput, setDescription] = React.useState<string | null>(null);
+  const description =
+    descriptionInput ??
+    (language === "en"
+      ? FAST_TRACK_PRESETS[0].descriptionEn
+      : FAST_TRACK_PRESETS[0].description);
   const [cost, setCost] = React.useState("120000");
   const [monthlyCashflow, setMonthlyCashflow] = React.useState("5000");
   const [deductFromCash, setDeductFromCash] = React.useState(true);
-
-  React.useEffect(() => {
-    setDescription(language === "en" ? "Sandwich Franchise (60 Stores)" : "Franquia de Sanduíches (60 Lojas)");
-  }, [language]);
 
   const numericCost = Number(cost) || 0;
   const canAfford = !deductFromCash || cashOnHand >= numericCost;
@@ -113,7 +113,7 @@ export function FastTrackBusinessModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <div className="flex items-center justify-between pr-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <DialogTitle className="flex items-center gap-2">
               <Rocket className="w-5 h-5 text-amber-500" />
               {t.addFastTrackBusinessBtn}
@@ -142,7 +142,7 @@ export function FastTrackBusinessModal({
                       setCost(String(preset.cost));
                       setMonthlyCashflow(String(preset.monthlyCashflow));
                     }}
-                    className="text-xs px-2.5 py-1 rounded-md border bg-muted/50 hover:bg-amber-500/20 hover:border-amber-500 transition-colors cursor-pointer text-left"
+                    className="min-h-10 sm:min-h-0 text-xs px-3 py-1.5 rounded-lg border bg-muted/50 hover:bg-amber-500/20 hover:border-amber-500 transition-colors cursor-pointer text-left"
                   >
                     <strong>{name.split(" (")[0]}</strong> (+
                     {formatCurrency(preset.monthlyCashflow)}{t.perMonth})
@@ -158,12 +158,16 @@ export function FastTrackBusinessModal({
               id="ftBizDesc"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Ex: Franquia de Restaurantes, Mina de Ouro..."
+              placeholder={
+                language === "en"
+                  ? "e.g. Restaurant Franchise, Gold Mine..."
+                  : "Ex: Franquia de Restaurantes, Mina de Ouro..."
+              }
               required
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 items-end gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="ftBizCost">{language === "en" ? "Purchase Cost ($)" : "Custo de Aquisição ($)"}</Label>
               <Input
@@ -198,7 +202,7 @@ export function FastTrackBusinessModal({
               id="ftDeduct"
               checked={deductFromCash}
               onChange={(e) => setDeductFromCash(e.target.checked)}
-              className="rounded border-input h-4 w-4 accent-amber-500 cursor-pointer"
+              className="rounded border-input h-5 w-5 shrink-0 accent-amber-500 cursor-pointer"
             />
             <Label htmlFor="ftDeduct" className="text-xs cursor-pointer">
               {language === "en"

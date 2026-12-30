@@ -43,11 +43,15 @@ export function PayDebtModal({
   const { liabilities, expenses } = gameState.ratRace;
   const [bankPayAmount, setBankPayAmount] = React.useState(1000);
 
-  React.useEffect(() => {
+  // Ao abrir (ou mudar o saldo do banco), sugere a primeira parcela
+  const openKey = open ? liabilities.bankLoans : null;
+  const [lastOpenKey, setLastOpenKey] = React.useState(openKey);
+  if (openKey !== lastOpenKey) {
+    setLastOpenKey(openKey);
     if (open && liabilities.bankLoans > 0) {
       setBankPayAmount(Math.min(liabilities.bankLoans, 1000));
     }
-  }, [open, liabilities.bankLoans]);
+  }
 
   const debtItems: DebtItemConfig[] = [
     {
@@ -101,12 +105,12 @@ export function PayDebtModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <div className="flex items-center justify-between pr-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <DialogTitle className="flex items-center gap-2">
               <CreditCard className="w-5 h-5 text-emerald-500" />
               {t.payDebtsBtn}
             </DialogTitle>
-            <Badge variant="success">
+            <Badge variant="success" className="shrink-0">
               {t.cashOnHand}: {formatCurrency(gameState.cashOnHand)}
             </Badge>
           </div>
@@ -117,7 +121,7 @@ export function PayDebtModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3 py-2 max-h-[60vh] overflow-y-auto pr-1">
+        <div className="space-y-3 py-2 sm:max-h-[60vh] sm:overflow-y-auto sm:pr-1">
           {activeDebts.length === 0 ? (
             <div className="text-center py-8 space-y-2">
               <ShieldCheck className="w-12 h-12 text-emerald-500 mx-auto" />
@@ -164,7 +168,7 @@ export function PayDebtModal({
                         variant={canAffordFull ? "cashflow" : "outline"}
                         disabled={!canAffordFull}
                         onClick={() => onPayDebt(debt.key)}
-                        className="text-xs shrink-0 self-start sm:self-auto"
+                        className="w-full shrink-0 text-xs sm:w-auto"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         {language === "en" ? "Pay Off" : "Quitar"} ({formatCurrency(debt.liabilityAmount)})
@@ -181,9 +185,11 @@ export function PayDebtModal({
                         max={debt.liabilityAmount}
                         value={bankPayAmount}
                         onChange={(e) =>
-                          setBankPayAmount(Number(e.target.value))
+                          setBankPayAmount(
+                            Math.min(debt.liabilityAmount, Number(e.target.value))
+                          )
                         }
-                        className="w-28 sm:w-32 h-8 text-xs"
+                        className="w-full sm:w-32 sm:h-8"
                       />
                       <Button
                         size="sm"
@@ -193,7 +199,7 @@ export function PayDebtModal({
                           bankPayAmount <= 0
                         }
                         onClick={() => onPayDebt("bankLoans", bankPayAmount)}
-                        className="text-xs h-8"
+                        className="h-11 flex-1 text-xs sm:h-8 sm:flex-none"
                       >
                         {language === "en" ? "Pay" : "Pagar"} {formatCurrency(bankPayAmount)}
                       </Button>
@@ -204,7 +210,7 @@ export function PayDebtModal({
                         onClick={() =>
                           onPayDebt("bankLoans", debt.liabilityAmount)
                         }
-                        className="text-xs h-8"
+                        className="h-11 flex-1 text-xs sm:h-8 sm:flex-none"
                       >
                         {language === "en" ? "Pay All" : "Quitar Tudo"} ({formatCurrency(debt.liabilityAmount)})
                       </Button>

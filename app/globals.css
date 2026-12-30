@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Fora do bloco inline: precisa sobrescrever a variável padrão do Tailwind */
+@theme {
+  --font-sans: var(--font-app), ui-sans-serif, system-ui, sans-serif;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -109,6 +114,15 @@
   --ring: #f59e0b;
 }
 
+/* O Tailwind 4 usa a cor do texto nas bordas; volta para o cinza suave do tema */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+}
+
 html {
   min-height: 100%;
   background-color: var(--background);
@@ -118,7 +132,26 @@ body {
   min-height: 100vh;
   background-color: var(--background);
   color: var(--foreground);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  /* Valores em dinheiro alinhados e sem "pular" quando mudam */
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Abaixo de 16px o Safari do iPhone dá zoom ao focar o campo */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+[data-sonner-toaster] {
+  font-family: var(--font-sans) !important;
+}
+
+@utility pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
 /* Regras de Impressão (A4) - Fiel aos formulários balanco-economico e saida-corrida */

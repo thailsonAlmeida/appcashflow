@@ -54,6 +54,7 @@ export function SellAssetModal({
   const [stockPrices, setStockPrices] = React.useState<Record<string, string>>(
     {}
   );
+  const [stockQty, setStockQty] = React.useState<Record<string, string>>({});
   const [rePrices, setRePrices] = React.useState<Record<string, string>>({});
   const [bizPrices, setBizPrices] = React.useState<Record<string, string>>({});
 
@@ -77,7 +78,7 @@ export function SellAssetModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-2 max-h-[65vh] overflow-y-auto pr-1">
+        <div className="space-y-4 py-2 sm:max-h-[65vh] sm:overflow-y-auto sm:pr-1">
           {totalAssetsCount === 0 ? (
             <div className="text-center py-8 text-sm text-muted-foreground">
               {language === "en"
@@ -96,9 +97,12 @@ export function SellAssetModal({
                   {stocks.map((stk) => {
                     const currentSellPrice =
                       Number(stockPrices[stk.id] ?? stk.costPerShare) || 0;
-                    const totalSale = stk.shares * currentSellPrice;
-                    const profit =
-                      totalSale - stk.shares * stk.costPerShare;
+                    const qty = Math.min(
+                      stk.shares,
+                      Math.max(0, Math.floor(Number(stockQty[stk.id] ?? stk.shares) || 0))
+                    );
+                    const totalSale = qty * currentSellPrice;
+                    const profit = totalSale - qty * stk.costPerShare;
 
                     return (
                       <div
@@ -127,7 +131,7 @@ export function SellAssetModal({
                               variant="outline"
                               title={language === "en" ? "Stock Split 2-for-1" : "Desdobrar 2 por 1 (Dobra quantidade de ações)"}
                               onClick={() => onSplitStock(stk.id, "2-for-1")}
-                              className="h-7 px-2 text-xs"
+                              className="h-10 px-3 text-xs sm:h-8"
                             >
                               <Split className="w-3 h-3 mr-1" />
                               Split 2x1
@@ -138,7 +142,7 @@ export function SellAssetModal({
                               variant="outline"
                               title={language === "en" ? "Reverse Split 1-for-2" : "Grupamento 1 por 2 (Metade das ações)"}
                               onClick={() => onSplitStock(stk.id, "1-for-2")}
-                              className="h-7 px-2 text-xs"
+                              className="h-10 px-3 text-xs sm:h-8"
                             >
                               1x2
                             </Button>
@@ -148,12 +152,31 @@ export function SellAssetModal({
                         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pt-2 border-t">
                           <div className="space-y-1">
                             <Label className="text-xs">
+                              {language === "en" ? "Shares to sell" : "Quantidade a vender"}
+                            </Label>
+                            <Input
+                              type="number"
+                              inputMode="numeric"
+                              min="1"
+                              max={stk.shares}
+                              className="w-full sm:w-28 sm:h-8"
+                              value={stockQty[stk.id] ?? String(stk.shares)}
+                              onChange={(e) =>
+                                setStockQty((prev) => ({
+                                  ...prev,
+                                  [stk.id]: e.target.value,
+                                }))
+                              }
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">
                               {language === "en" ? "Selling Price / Share ($)" : "Preço de Venda / Ação ($)"}
                             </Label>
                             <Input
                               type="number"
                               min="0"
-                              className="w-full sm:w-32 h-8 text-xs"
+                              className="w-full sm:w-32 sm:h-8"
                               value={
                                 stockPrices[stk.id] ?? String(stk.costPerShare)
                               }
@@ -179,13 +202,19 @@ export function SellAssetModal({
                               type="button"
                               size="sm"
                               variant="gold"
-                              className="mt-1 h-8 text-xs w-full sm:w-auto"
-                              onClick={() =>
-                                onSellStock(stk.id, currentSellPrice)
-                              }
+                              className="mt-2 h-11 w-full text-xs sm:h-8 sm:w-auto"
+                              disabled={qty <= 0}
+                              onClick={() => {
+                                onSellStock(stk.id, currentSellPrice, qty);
+                                setStockQty((prev) => {
+                                  const next = { ...prev };
+                                  delete next[stk.id];
+                                  return next;
+                                });
+                              }}
                             >
                               <Coins className="w-3.5 h-3.5" />
-                              {language === "en" ? "Sell All Shares" : "Vender Tudo"}
+                              {language === "en" ? "Sell" : "Vender"} {qty}
                             </Button>
                           </div>
                         </div>
@@ -234,7 +263,7 @@ export function SellAssetModal({
                             </Label>
                             <Input
                               type="number"
-                              className="w-full sm:w-36 h-8 text-xs"
+                              className="w-full sm:w-36 sm:h-8"
                               value={rePrices[re.id] ?? String(re.cost)}
                               onChange={(e) =>
                                 setRePrices((prev) => ({
@@ -256,7 +285,7 @@ export function SellAssetModal({
                               type="button"
                               size="sm"
                               variant="gold"
-                              className="mt-1 h-8 text-xs w-full sm:w-auto"
+                              className="mt-2 h-11 w-full text-xs sm:h-8 sm:w-auto"
                               onClick={() => onSellRealEstate(re.id, offerPrice)}
                             >
                               <Coins className="w-3.5 h-3.5" />
@@ -307,7 +336,7 @@ export function SellAssetModal({
                             </Label>
                             <Input
                               type="number"
-                              className="w-full sm:w-36 h-8 text-xs"
+                              className="w-full sm:w-36 sm:h-8"
                               value={bizPrices[biz.id] ?? String(biz.cost)}
                               onChange={(e) =>
                                 setBizPrices((prev) => ({
@@ -329,7 +358,7 @@ export function SellAssetModal({
                               type="button"
                               size="sm"
                               variant="gold"
-                              className="mt-1 h-8 text-xs w-full sm:w-auto"
+                              className="mt-2 h-11 w-full text-xs sm:h-8 sm:w-auto"
                               onClick={() => onSellBusiness(biz.id, offerPrice)}
                             >
                               {language === "en" ? "Sell Business" : "Vender Negócio"}

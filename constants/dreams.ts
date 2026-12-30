@@ -96,3 +96,16 @@ export const DREAMS: DreamItem[] = [
 export function getDreamById(id: string): DreamItem {
   return DREAMS.find((d) => d.id === id) || DREAMS[1];
 }
+
+/** Nome do sonho no idioma ativo; um nome personalizado é mantido como foi digitado. */
+export function getDreamName(
+  id: string,
+  storedName: string,
+  language: "pt" | "en"
+): string {
+  const dream = getDreamById(id);
+  if (language === "en" && storedName === dream.name) {
+    return dream.nameEn ?? storedName;
+  }
+  return storedName;
+}

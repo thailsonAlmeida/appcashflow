@@ -7,10 +7,21 @@ import {
 import { PROFESSIONS } from "@/constants/professions";
 import { DREAMS } from "@/constants/dreams";
 
+let currencyLocale = "pt-BR";
+
+/** Mantém os separadores de milhar de acordo com o idioma escolhido. */
+export function setCurrencyLocale(language: "pt" | "en") {
+  currencyLocale = language === "en" ? "en-US" : "pt-BR";
+}
+
 export function formatCurrency(value: number): string {
-  const isNegative = value < 0;
-  const absVal = Math.abs(Math.round(value));
-  const formatted = absVal.toLocaleString("pt-BR");
+  // Centavos só aparecem quando existem (ex.: preço por ação após um split)
+  const absVal = Math.round(Math.abs(value) * 100) / 100;
+  const isNegative = value < 0 && absVal > 0;
+  const formatted = absVal.toLocaleString(currencyLocale, {
+    minimumFractionDigits: Number.isInteger(absVal) ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
   return isNegative ? `-$ ${formatted}` : `$ ${formatted}`;
 }
 
@@ -18,9 +29,17 @@ export function createInitialGameState(
   profession: ProfessionCard = PROFESSIONS[0],
   playerName = "Jogador 1",
   auditorName = "",
-  timestamp = "2026-01-01T00:00:00.000Z"
+  timestamp = "2026-01-01T00:00:00.000Z",
+  language: "pt" | "en" = "pt"
 ): CashflowGameState {
   const defaultDream = DREAMS[1];
+
+  // Regra do jogo: cada jogador começa com as Economias da carta mais um
+  // Fluxo de Caixa Mensal em dinheiro
+  const monthlyCashFlow =
+    profession.salary -
+    Object.values(profession.expenses).reduce((acc, v) => acc + v, 0);
+  const startingCash = profession.savings + monthlyCashFlow;
 
   return {
     id: `game_default_${profession.id}`,
@@ -34,7 +53,7 @@ export function createInitialGameState(
     selectedDreamId: defaultDream.id,
     selectedDreamName: defaultDream.name,
     selectedDreamCost: defaultDream.cost,
-    cashOnHand: profession.savings,
+    cashOnHand: startingCash,
     ratRace: {
       salary: profession.salary,
       savings: profession.savings,
@@ -61,9 +80,12 @@ export function createInitialGameState(
       {
         id: `log_init_${profession.id}`,
         timestamp,
-        action: "Início de Partida",
-        amount: profession.savings,
-        details: `Profissão: ${profession.name} | Salário: ${formatCurrency(profession.salary)} | Economias: ${formatCurrency(profession.savings)}`,
+        action: language === "en" ? "Game Started" : "Início de Partida",
+        amount: startingCash,
+        details:
+          language === "en"
+            ? `Profession: ${profession.nameEn ?? profession.name} | Savings ${formatCurrency(profession.savings)} + Monthly Cash Flow ${formatCurrency(monthlyCashFlow)}`
+            : `Profissão: ${profession.name} | Economias ${formatCurrency(profession.savings)} + Fluxo de Caixa Mensal ${formatCurrency(monthlyCashFlow)}`,
         type: "system",
       },
     ],
@@ -121,12 +143,13 @@ export function calculateRatRaceMetrics(
 
   const monthlyCashFlow = totalIncome - totalExpenses;
 
-  const freedomPercentage =
-    totalExpenses > 0
-      ? Math.min(100, Math.max(0, Math.round((passiveIncome / totalExpenses) * 100)))
-      : 100;
-
   const canExitRatRace = passiveIncome > totalExpenses;
+
+  // 100% só aparece quando já é possível sair (passivo MAIOR que os gastos)
+  const freedomPercentage =
+    canExitRatRace || totalExpenses <= 0
+      ? 100
+      : Math.min(99, Math.max(0, Math.floor((passiveIncome / totalExpenses) * 100)));
 
   const stocksValue = ratRace.stocks.reduce(
     (acc, s) => acc + (Number(s.shares) || 0) * (Number(s.costPerShare) || 0),
@@ -145,8 +168,9 @@ export function calculateRatRaceMetrics(
     0
   );
 
+  // As Economias são pagas em dinheiro no início e apagadas da ficha,
+  // então não entram no total de ativos (evita contar o mesmo dinheiro duas vezes)
   const totalAssetsCost =
-    (Number(ratRace.savings) || 0) +
     stocksValue +
     interestsValue +
     realEstateValue +

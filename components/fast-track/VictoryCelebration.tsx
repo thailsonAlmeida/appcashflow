@@ -3,6 +3,7 @@
 import * as React from "react";
 import { CashflowGameState, ComputedFastTrackMetrics } from "@/types/cashflow";
 import { formatCurrency } from "@/lib/cashflow-engine";
+import { getDreamName } from "@/constants/dreams";
 import { useLanguage } from "@/context/LanguageContext";
 import { Badge } from "@/components/ui/badge";
 import { Crown, Sparkles, Trophy } from "lucide-react";
@@ -16,8 +17,14 @@ export function VictoryCelebration({
   gameState,
   metrics,
 }: VictoryCelebrationProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   if (!metrics.hasWonGame) return null;
+
+  const dreamName = getDreamName(
+    gameState.selectedDreamId,
+    gameState.selectedDreamName,
+    language
+  );
 
   return (
     <div className="rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 p-4 sm:p-6 shadow-2xl border-2 border-white animate-in fade-in zoom-in-95 duration-300">
@@ -35,12 +42,12 @@ export function VictoryCelebration({
               {metrics.hasWonByDream && (
                 <Badge className="bg-emerald-900 text-white text-xs">
                   <Sparkles className="w-3 h-3 mr-1" />
-                  {t.wonByDreamDesc.replace("{dream}", gameState.selectedDreamName)}
+                  {t.wonByDreamDesc.replace("{dream}", dreamName)}
                 </Badge>
               )}
               {metrics.hasWonByCashflow && (
                 <Badge className="bg-purple-900 text-white text-xs">
-                  +$ 50.000
+                  +{formatCurrency(50000)}
                 </Badge>
               )}
             </div>
@@ -49,7 +56,7 @@ export function VictoryCelebration({
             </h2>
             <p className="text-xs sm:text-sm font-medium text-slate-900">
               {metrics.hasWonByDream
-                ? t.wonByDreamDesc.replace("{dream}", gameState.selectedDreamName)
+                ? t.wonByDreamDesc.replace("{dream}", dreamName)
                 : t.wonByCashflowDesc.replace("{amount}", formatCurrency(metrics.businessesCashflow))}
             </p>
           </div>

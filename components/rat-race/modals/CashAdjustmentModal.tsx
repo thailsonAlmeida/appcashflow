@@ -76,7 +76,13 @@ export function CashAdjustmentModal({
     String(gameState.ratRace.expenses.otherExpenses)
   );
 
-  React.useEffect(() => {
+  // Ao abrir (ou mudar a ficha), recarrega o formulário durante a renderização
+  const openKey = open
+    ? `${defaultTab}|${language}|${gameState.id}|${gameState.updatedAt}`
+    : null;
+  const [lastOpenKey, setLastOpenKey] = React.useState(openKey);
+  if (openKey !== lastOpenKey) {
+    setLastOpenKey(openKey);
     if (open) {
       setTab(defaultTab);
       setSalary(String(gameState.ratRace.salary));
@@ -85,7 +91,7 @@ export function CashAdjustmentModal({
       setOtherExpenses(String(gameState.ratRace.expenses.otherExpenses));
       setReason(language === "en" ? "Doodad Expense" : "Doidice / Capricho");
     }
-  }, [open, defaultTab, gameState, language]);
+  }
 
   const handleDoodadPay = (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,14 +134,14 @@ export function CashAdjustmentModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <div className="flex items-center justify-between pr-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <DialogTitle className="flex items-center gap-2">
               <Wallet className="w-5 h-5 text-amber-500" />
               {language === "en"
                 ? "Doodads, Cash Adjustments & Free Editing"
                 : "Caprichos, Ajustes de Caixa & Edição Livre"}
             </DialogTitle>
-            <Badge variant="success">
+            <Badge variant="success" className="shrink-0">
               {t.cashOnHand}: {formatCurrency(gameState.cashOnHand)}
             </Badge>
           </div>
@@ -180,7 +186,7 @@ export function CashAdjustmentModal({
                           setReason(`${language === "en" ? "Doodad" : "Doidice"}: ${itemLabel}`);
                           setAmount(String(item.amount));
                         }}
-                        className="text-xs px-2.5 py-1 rounded-md border bg-muted/50 hover:bg-rose-500/15 hover:border-rose-500 transition-colors cursor-pointer"
+                        className="min-h-10 sm:min-h-0 text-xs px-3 py-1.5 rounded-lg border bg-muted/50 hover:bg-rose-500/15 hover:border-rose-500 transition-colors cursor-pointer"
                       >
                         {itemLabel} ({formatCurrency(item.amount)})
                       </button>
@@ -257,7 +263,7 @@ export function CashAdjustmentModal({
           {/* EDIÇÃO LIVRE (HOUSE RULES) */}
           <TabsContent value="manual">
             <form onSubmit={handleManualSave} className="space-y-4 pt-2">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 items-end gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="manSalary">{t.salary} ($)</Label>
                   <Input
@@ -278,7 +284,7 @@ export function CashAdjustmentModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 items-end gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="manTaxes">{t.taxes} ($)</Label>
                   <Input

@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,6 +14,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { formatCurrency } from "@/lib/cashflow-engine";
 import { useLanguage } from "@/context/LanguageContext";
+import { cn } from "@/lib/utils";
 import {
   ArrowLeftRight,
   Baby,
@@ -40,7 +40,31 @@ interface QuickActionBarProps {
   onAddChild: () => void;
   onPayDownsized: () => void;
   onPayCharity: () => void;
+  /** Chamado após uma ação, para fechar o painel de ações no celular */
+  onDone?: () => void;
 }
+
+const ActionTile = React.forwardRef<
+  HTMLButtonElement,
+  React.ButtonHTMLAttributes<HTMLButtonElement> & {
+    icon: React.ReactNode;
+    label: React.ReactNode;
+  }
+>(({ icon, label, className, ...props }, ref) => (
+  <button
+    ref={ref}
+    type="button"
+    className={cn(
+      "flex min-h-[5rem] min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border bg-background px-1.5 py-2 text-center text-xs font-semibold leading-tight transition-all hover:border-cashflow-purple/40 hover:shadow-sm active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45",
+      className
+    )}
+    {...props}
+  >
+    {icon}
+    <span className="max-w-full break-words">{label}</span>
+  </button>
+));
+ActionTile.displayName = "ActionTile";
 
 export function QuickActionBar({
   childrenCount,
@@ -55,87 +79,61 @@ export function QuickActionBar({
   onAddChild,
   onPayDownsized,
   onPayCharity,
+  onDone,
 }: QuickActionBarProps) {
   const { t } = useLanguage();
+  const run = (action: () => void) => () => {
+    onDone?.();
+    action();
+  };
+  const iconClass = "h-5 w-5 shrink-0";
 
   return (
-    <div className="rounded-xl border bg-card p-2 sm:p-3 shadow-xs">
-      <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap no-scrollbar">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-1 shrink-0 hidden md:inline">
-          {t.boardActions}
-        </span>
-
-        <Button
-          size="sm"
-          variant="cashflow"
-          onClick={() => onOpenAddAsset("realEstate")}
-          className="text-xs gap-1.5 shrink-0 h-8"
-        >
-          <PlusCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-          <span>{t.buyAssetBtn}</span>
-        </Button>
-
-        <Button
-          size="sm"
-          variant="cyan"
-          onClick={onOpenSellAsset}
-          className="text-xs gap-1.5 shrink-0 h-8"
-        >
-          <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />
-          <span>{t.marketSellBtn}</span>
-        </Button>
-
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => onOpenCashAdjust("doodad")}
-          className="text-xs gap-1.5 shrink-0 h-8 border-red-200 hover:bg-red-50 dark:border-red-900/50 dark:hover:bg-red-950/30"
-        >
-          <ShoppingBag className="w-3.5 h-3.5 text-red-500 shrink-0" />
-          <span>{t.doodadsBtn}</span>
-        </Button>
-
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={onOpenLoan}
-          className="text-xs gap-1.5 shrink-0 h-8"
-        >
-          <Landmark className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-          <span>{t.bankLoanBtn}</span>
-        </Button>
-
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={onOpenPayDebt}
-          className="text-xs gap-1.5 shrink-0 h-8"
-        >
-          <CreditCard className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-          <span>{t.payDebtsBtn}</span>
-        </Button>
-
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={childrenCount >= 3}
-          onClick={onAddChild}
-          className="text-xs gap-1.5 shrink-0 h-8"
+    <section aria-label={t.boardActions} className="space-y-2">
+      <h2 className="text-sm font-bold text-muted-foreground">
+        {t.boardActions}
+      </h2>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
+        <ActionTile
+          icon={<PlusCircle className={cn(iconClass, "text-emerald-500")} />}
+          label={t.buyAssetBtn}
+          onClick={run(() => onOpenAddAsset("realEstate"))}
+        />
+        <ActionTile
+          icon={<ArrowLeftRight className={cn(iconClass, "text-cyan-500")} />}
+          label={t.marketSellBtn}
+          onClick={run(onOpenSellAsset)}
+        />
+        <ActionTile
+          icon={<ShoppingBag className={cn(iconClass, "text-red-500")} />}
+          label={t.doodadsBtn}
+          onClick={run(() => onOpenCashAdjust("doodad"))}
+        />
+        <ActionTile
+          icon={<Landmark className={cn(iconClass, "text-amber-500")} />}
+          label={t.bankLoanBtn}
+          onClick={run(onOpenLoan)}
+        />
+        <ActionTile
+          icon={<CreditCard className={cn(iconClass, "text-emerald-500")} />}
+          label={t.payDebtsBtn}
+          onClick={run(onOpenPayDebt)}
+        />
+        <ActionTile
+          icon={<Baby className={cn(iconClass, "text-cyan-500")} />}
+          label={`${t.addChildBtn} (${childrenCount}/3)`}
           title={t.childTooltip.replace("{amount}", formatCurrency(perChildCost))}
-        >
-          <Baby className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-          <span>
-            {t.addChildBtn} ({childrenCount}/3)
-          </span>
-        </Button>
+          disabled={childrenCount >= 3}
+          onClick={run(onAddChild)}
+        />
 
         {/* Caridade (10% do Ingresso Total) */}
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button size="sm" variant="outline" className="text-xs gap-1.5 shrink-0 h-8">
-              <HeartHandshake className="w-3.5 h-3.5 text-pink-500 shrink-0" />
-              <span>{t.charityBtn}</span>
-            </Button>
+            <ActionTile
+              icon={<HeartHandshake className={cn(iconClass, "text-pink-500")} />}
+              label={t.charityBtn}
+            />
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
@@ -147,7 +145,7 @@ export function QuickActionBar({
             <AlertDialogFooter>
               <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
               <AlertDialogAction
-                onClick={onPayCharity}
+                onClick={run(onPayCharity)}
                 className="bg-emerald-600 hover:bg-emerald-500"
               >
                 {t.charityConfirm.replace("{amount}", formatCurrency(charityCost))}
@@ -159,14 +157,10 @@ export function QuickActionBar({
         {/* Demitido (Downsized) */}
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button
-              size="sm"
-              variant="outline"
-              className="text-xs gap-1.5 shrink-0 h-8 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-            >
-              <UserX className="w-3.5 h-3.5 shrink-0" />
-              <span>{t.downsizedBtn}</span>
-            </Button>
+            <ActionTile
+              icon={<UserX className={cn(iconClass, "text-rose-600")} />}
+              label={t.downsizedBtn}
+            />
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
@@ -178,7 +172,7 @@ export function QuickActionBar({
             <AlertDialogFooter>
               <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
               <AlertDialogAction
-                onClick={onPayDownsized}
+                onClick={run(onPayDownsized)}
                 className="bg-rose-600 hover:bg-rose-500"
               >
                 {t.downsizedConfirm.replace("{amount}", formatCurrency(totalExpenses))}
@@ -187,17 +181,12 @@ export function QuickActionBar({
           </AlertDialogContent>
         </AlertDialog>
 
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => onOpenCashAdjust("manual")}
-          className="text-xs gap-1 shrink-0 h-8 sm:ml-auto"
-        >
-          <Settings2 className="w-3.5 h-3.5 shrink-0" />
-          <span>{t.adjustSheetBtn}</span>
-        </Button>
+        <ActionTile
+          icon={<Settings2 className={cn(iconClass, "text-slate-500")} />}
+          label={t.adjustSheetBtn}
+          onClick={run(() => onOpenCashAdjust("manual"))}
+        />
       </div>
-    </div>
+    </section>
   );
 }
-

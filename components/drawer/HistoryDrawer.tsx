@@ -2,6 +2,16 @@
 
 import * as React from "react";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -43,6 +53,8 @@ export function HistoryDrawer({
 }: HistoryDrawerProps) {
   const { language, t } = useLanguage();
   const [slotName, setSlotName] = React.useState("");
+  const [slotToDelete, setSlotToDelete] =
+    React.useState<CashflowGameState | null>(null);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -153,7 +165,7 @@ export function HistoryDrawer({
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-7 px-2 text-xs"
+                        className="h-10 px-2 text-xs sm:h-8"
                         onClick={() => {
                           onLoadSlot(slot.id);
                           onOpenChange(false);
@@ -165,8 +177,8 @@ export function HistoryDrawer({
                       <Button
                         size="icon"
                         variant="ghost"
-                        className="h-7 w-7 text-red-500"
-                        onClick={() => onDeleteSlot(slot.id)}
+                        className="h-10 w-10 text-red-500 sm:h-8 sm:w-8"
+                        onClick={() => setSlotToDelete(slot)}
                         aria-label={t.delete}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -178,6 +190,28 @@ export function HistoryDrawer({
             </div>
           </TabsContent>
         </Tabs>
+
+        <AlertDialog
+          open={slotToDelete !== null}
+          onOpenChange={(value) => !value && setSlotToDelete(null)}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t.deleteSlotTitle}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {t.deleteSlotDesc.replace("{name}", slotToDelete?.slotName ?? "")}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => slotToDelete && onDeleteSlot(slotToDelete.id)}
+              >
+                {t.delete}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </SheetContent>
     </Sheet>
   );

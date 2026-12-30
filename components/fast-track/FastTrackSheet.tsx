@@ -7,6 +7,7 @@ import {
   ComputedRatRaceMetrics,
 } from "@/types/cashflow";
 import { formatCurrency } from "@/lib/cashflow-engine";
+import { getDreamName } from "@/constants/dreams";
 import { useLanguage } from "@/context/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +30,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Coins,
+  Eye,
   Plus,
   Rocket,
   Scale,
@@ -68,7 +70,7 @@ export function FastTrackSheet({
   onAdjustCash,
   onBackToRatRace,
 }: FastTrackSheetProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [bizModalOpen, setBizModalOpen] = React.useState(false);
 
   const { fastTrack, playerName, auditorName } = gameState;
@@ -87,16 +89,20 @@ export function FastTrackSheet({
   const targetToWin = initialIncome + 50000;
 
   // Cálculo acumulado linha a linha igual na folha física
-  let runningTotal = initialIncome;
-  const rowsWithRunningTotal = fastTrack.businesses.map((biz) => {
-    runningTotal += biz.monthlyCashflow;
-    return {
-      ...biz,
-      accumulatedIncome: runningTotal,
-    };
-  });
+  const rowsWithRunningTotal = fastTrack.businesses.map((biz, index) => ({
+    ...biz,
+    accumulatedIncome: fastTrack.businesses
+      .slice(0, index + 1)
+      .reduce((total, item) => total + item.monthlyCashflow, initialIncome),
+  }));
 
   const canAffordDream = gameState.cashOnHand >= gameState.selectedDreamCost;
+  const dreamName = getDreamName(
+    gameState.selectedDreamId,
+    gameState.selectedDreamName,
+    language
+  );
+  const isPreview = fastTrack.initialCashflowDayIncome <= 0;
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -106,17 +112,27 @@ export function FastTrackSheet({
         metrics={fastTrackMetrics}
       />
 
-      {/* Barra de Ações Rápidas da Pista Rápida */}
-      <div className="rounded-xl border bg-card p-2.5 sm:p-3.5 shadow-xs flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1.5 sm:pb-3.5 sm:flex-wrap no-scrollbar">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-1 shrink-0 hidden md:inline">
-          {t.phaseFastTrack}:
-        </span>
+      {isPreview && (
+        <div
+          role="status"
+          className="flex items-start gap-3 rounded-2xl border border-amber-500/50 bg-amber-500/10 p-4 text-sm"
+        >
+          <Eye className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+          <div>
+            <div className="font-bold">{t.previewTitle}</div>
+            <p className="text-muted-foreground">{t.previewDesc}</p>
+          </div>
+        </div>
+      )}
 
+      {/* Barra de Ações Rápidas da Pista Rápida */}
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <Button
           size="sm"
           variant="gold"
+          disabled={isPreview}
           onClick={() => setBizModalOpen(true)}
-          className="text-xs gap-1.5 shrink-0 h-8"
+          className="h-auto min-h-12 whitespace-normal text-xs gap-1.5 sm:h-9 sm:min-h-9"
         >
           <Plus className="w-3.5 h-3.5 shrink-0" />
           <span>{t.addFastTrackBusinessBtn}</span>
@@ -125,8 +141,9 @@ export function FastTrackSheet({
         <Button
           size="sm"
           variant="cashflow"
+          disabled={isPreview}
           onClick={onReceivePayday}
-          className="text-xs gap-1.5 shrink-0 h-8"
+          className="h-auto min-h-12 whitespace-normal text-xs gap-1.5 sm:h-9 sm:min-h-9"
         >
           <Coins className="w-3.5 h-3.5 text-amber-400 shrink-0" />
           <span>
@@ -144,28 +161,28 @@ export function FastTrackSheet({
             <Button
               size="sm"
               variant={fastTrack.dreamPurchased ? "secondary" : "cyan"}
-              disabled={fastTrack.dreamPurchased}
-              className="text-xs gap-1.5 shrink-0 h-8"
+              disabled={isPreview || fastTrack.dreamPurchased}
+              className="h-auto min-h-12 whitespace-normal text-xs gap-1.5 sm:h-9 sm:min-h-9"
             >
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {fastTrack.dreamPurchased
                   ? `${t.dream} 🏆`
-                  : `${t.buyDreamBtn}: ${gameState.selectedDreamName}`}
+                  : `${t.buyDreamBtn}: ${dreamName}`}
               </span>
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                {gameState.selectedDreamName} ({formatCurrency(gameState.selectedDreamCost)})
+                {dreamName} ({formatCurrency(gameState.selectedDreamCost)})
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {formatCurrency(gameState.selectedDreamCost)} | {t.cashOnHand}:{" "}
                 <strong>{formatCurrency(gameState.cashOnHand)}</strong>.
                 {!canAffordDream && (
                   <span className="block mt-2 text-rose-500 font-semibold">
-                    {t.noUndo}
+                    {t.notEnoughCash}
                   </span>
                 )}
               </AlertDialogDescription>
@@ -189,7 +206,8 @@ export function FastTrackSheet({
             <Button
               size="sm"
               variant="outline"
-              className="text-xs gap-1.5 shrink-0 h-8 text-amber-700 dark:text-amber-300"
+              disabled={isPreview}
+              className="h-auto min-h-12 whitespace-normal text-xs gap-1.5 sm:h-9 sm:min-h-9 text-amber-700 dark:text-amber-300"
             >
               <Scale className="w-3.5 h-3.5 shrink-0" />
               <span>{t.taxAuditBtn}</span>
@@ -201,7 +219,8 @@ export function FastTrackSheet({
                 {t.taxAuditBtn}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                <strong>{formatCurrency(Math.floor(gameState.cashOnHand / 2))}</strong>.
+                {t.taxAuditDesc}{" "}
+                <strong>{formatCurrency(Math.floor(gameState.cashOnHand / 2))}</strong>
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -211,7 +230,7 @@ export function FastTrackSheet({
                   onAdjustCash(
                     Math.floor(gameState.cashOnHand / 2),
                     "subtract",
-                    "Auditoria / Processo Judicial (-50% do Caixa)"
+                    t.taxAuditReason
                   )
                 }
               >
@@ -227,7 +246,8 @@ export function FastTrackSheet({
             <Button
               size="sm"
               variant="outline"
-              className="text-xs gap-1.5 shrink-0 h-8 text-rose-600 dark:text-rose-400"
+              disabled={isPreview}
+              className="h-auto min-h-12 whitespace-normal text-xs gap-1.5 sm:h-9 sm:min-h-9 text-rose-600 dark:text-rose-400"
             >
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
               <span>{t.divorceBtn}</span>
@@ -239,14 +259,15 @@ export function FastTrackSheet({
                 {t.divorceBtn}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                {formatCurrency(gameState.cashOnHand)}
+                {t.divorceDesc}{" "}
+                <strong>{formatCurrency(gameState.cashOnHand)}</strong>
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
               <AlertDialogAction
                 onClick={() =>
-                  onAdjustCash(0, "set", "Divórcio na Pista Rápida (Caixa zerado)")
+                  onAdjustCash(0, "set", t.divorceReason)
                 }
               >
                 {t.confirm}
@@ -259,7 +280,7 @@ export function FastTrackSheet({
           size="sm"
           variant="ghost"
           onClick={onBackToRatRace}
-          className="text-xs gap-1 shrink-0 h-8 sm:ml-auto"
+          className="h-auto min-h-12 whitespace-normal text-xs gap-1 sm:ml-auto sm:h-9 sm:min-h-9"
         >
           <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
           <span>{t.backToRatRaceBtn}</span>
@@ -267,25 +288,27 @@ export function FastTrackSheet({
       </div>
 
       {/* FOLHA FÍSICA 1:1 DA PISTA RÁPIDA (saida-corrida-dos-ratos.jpeg) */}
-      <div className="rounded-2xl border-2 border-slate-300 dark:border-purple-800 bg-white dark:bg-[#220c29] p-4 sm:p-8 shadow-md space-y-6 sm:space-y-8">
+      <div className="space-y-6 sm:space-y-8 sm:rounded-3xl sm:border sm:bg-card sm:p-8 sm:shadow-sm">
         {/* SEÇÃO SUPERIOR: Parabéns + Nome/Auditor + Compra de seus Ativos */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
           {/* Coluna Esquerda: Parabéns & Objetivos */}
           <div className="lg:col-span-6 space-y-3 sm:space-y-4">
-            <div>
-              <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-cashflow-purple dark:text-amber-400">
-                {t.congratulations}
-              </h2>
-              <p className="text-sm sm:text-lg font-extrabold text-foreground mt-0.5">
-                {t.escapedRatRace}
-              </p>
-            </div>
+            {!isPreview && (
+              <div>
+                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-cashflow-purple dark:text-amber-400">
+                  {t.congratulations}
+                </h2>
+                <p className="text-sm sm:text-lg font-extrabold text-foreground mt-0.5">
+                  {t.escapedRatRace}
+                </p>
+              </div>
+            )}
 
             <div className="space-y-1.5 text-xs sm:text-sm">
-              <div className="font-bold italic underline">{t.newObjectives}:</div>
+              <div className="font-bold italic underline">{t.newObjectives}</div>
               <ol className="list-decimal pl-5 space-y-1 text-muted-foreground">
                 <li>
-                  {t.objective1.replace("{dream}", gameState.selectedDreamName)}
+                  {t.objective1.replace("{dream}", dreamName)}
                 </li>
                 <li>
                   {t.objective2}
@@ -311,7 +334,7 @@ export function FastTrackSheet({
           <div className="lg:col-span-6 space-y-4 sm:space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
-                <span className="bg-cashflow-purple text-white text-xs font-black uppercase px-2.5 py-1 rounded inline-block mb-1">
+                <span className="bg-cashflow-purple text-white text-xs font-extrabold uppercase px-2.5 py-1 rounded inline-block mb-1">
                   {t.name}
                 </span>
                 <div className="border-b-2 border-slate-800 dark:border-purple-600 py-1 font-bold text-sm">
@@ -321,10 +344,10 @@ export function FastTrackSheet({
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="bg-cashflow-purple text-white text-xs font-black uppercase px-2.5 py-1 rounded">
+                  <span className="bg-cashflow-purple text-white text-xs font-extrabold uppercase px-2.5 py-1 rounded">
                     {t.auditor}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-[11px] text-muted-foreground">
                     {t.auditorPersonAtRight}
                   </span>
                 </div>
@@ -335,8 +358,8 @@ export function FastTrackSheet({
             </div>
 
             {/* Quadro: Compra de seus Ativos */}
-            <div className="border-2 border-slate-900 dark:border-purple-600 rounded-xl overflow-hidden">
-              <div className="bg-cashflow-purple text-white text-center py-2 px-3 sm:px-4 font-black text-xs sm:text-sm uppercase tracking-wider">
+            <div className="border rounded-2xl bg-card overflow-hidden">
+              <div className="bg-cashflow-purple text-white text-center py-2 px-3 sm:px-4 font-extrabold text-xs sm:text-sm uppercase tracking-wider">
                 {t.assetPurchaseTitle}
               </div>
               <div className="p-3.5 sm:p-4 space-y-3 text-xs sm:text-sm bg-card">
@@ -345,7 +368,7 @@ export function FastTrackSheet({
                     <div className="font-semibold text-xs sm:text-sm">
                       {t.passiveIncomeFromOtherSide}
                     </div>
-                    <div className="text-[10px] sm:text-[11px] italic text-muted-foreground">
+                    <div className="text-[11px] sm:text-xs italic text-muted-foreground">
                       {t.roundToThousands}
                     </div>
                   </div>
@@ -356,7 +379,7 @@ export function FastTrackSheet({
 
                 <div className="flex items-center justify-between py-1">
                   <span className="font-semibold text-xs sm:text-sm">{t.purchaseMultiplier}</span>
-                  <Badge variant="gold" className="text-xs sm:text-sm font-black px-2.5 sm:px-3">
+                  <Badge variant="gold" className="text-xs sm:text-sm font-extrabold px-2.5 sm:px-3">
                     × 100
                   </Badge>
                 </div>
@@ -366,11 +389,11 @@ export function FastTrackSheet({
                     <div className="font-bold text-xs sm:text-sm">
                       {t.initialCashflowDayIncome}
                     </div>
-                    <div className="text-[10px] sm:text-[11px] italic text-muted-foreground">
+                    <div className="text-[11px] sm:text-xs italic text-muted-foreground">
                       {t.receiveNowAndEveryPayday}
                     </div>
                   </div>
-                  <div className="font-black text-base sm:text-lg text-emerald-600 dark:text-emerald-400 border-b-2 border-emerald-600 px-2 text-right">
+                  <div className="font-extrabold text-base sm:text-lg text-emerald-600 dark:text-emerald-400 border-b-2 border-emerald-600 px-2 text-right">
                     {formatCurrency(initialIncome)}
                   </div>
                 </div>
@@ -382,8 +405,8 @@ export function FastTrackSheet({
         {/* SEÇÃO DO MEIO: Quadro "Como GANHAR ?" + Texto Explicativo 100x */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
           {/* Quadro Como GANHAR ? */}
-          <div className="lg:col-span-6 border-2 border-slate-900 dark:border-purple-600 rounded-xl overflow-hidden">
-            <div className="bg-cashflow-purple text-white text-center py-2 px-3 sm:px-4 font-black text-xs sm:text-sm uppercase tracking-wider">
+          <div className="lg:col-span-6 border rounded-2xl bg-card overflow-hidden">
+            <div className="bg-cashflow-purple text-white text-center py-2 px-3 sm:px-4 font-extrabold text-xs sm:text-sm uppercase tracking-wider">
               {t.howToWinTitle}
             </div>
             <div className="p-3.5 sm:p-4 space-y-3 text-xs sm:text-sm bg-card">
@@ -397,7 +420,7 @@ export function FastTrackSheet({
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs sm:text-sm">{t.cashflowRequiredToWin}</span>
                 <span className="font-bold text-amber-600 dark:text-amber-400 border-b border-slate-400 px-2 text-xs sm:text-sm shrink-0">
-                  + $ 50.000
+                  + {formatCurrency(50000)}
                 </span>
               </div>
 
@@ -405,7 +428,7 @@ export function FastTrackSheet({
                 <div className="font-bold text-xs sm:text-sm">
                   {t.targetIncomeToWinLine}
                 </div>
-                <div className="font-black text-base sm:text-lg text-cashflow-purple dark:text-amber-400 border-b-2 border-slate-800 dark:border-amber-400 px-2 text-right shrink-0">
+                <div className="font-extrabold text-base sm:text-lg text-cashflow-purple dark:text-amber-400 border-b-2 border-slate-800 dark:border-amber-400 px-2 text-right shrink-0">
                   = {formatCurrency(targetToWin)}
                 </div>
               </div>
@@ -415,7 +438,7 @@ export function FastTrackSheet({
                 <div className="flex justify-between text-xs font-semibold">
                   <span>
                     {t.progressLabel} (+{formatCurrency(fastTrackMetrics.businessesCashflow)}{" "}
-                    / $ 50.000)
+                    / {formatCurrency(50000)})
                   </span>
                   <span className="text-emerald-600 dark:text-emerald-400">
                     {fastTrackMetrics.cashflowGainPercentage}%
@@ -428,7 +451,7 @@ export function FastTrackSheet({
 
           {/* Texto Motivacional da Folha Original */}
           <div className="lg:col-span-6 space-y-2 sm:space-y-3 text-xs sm:text-sm bg-amber-500/5 border border-amber-500/20 rounded-xl p-4 sm:p-5">
-            <div className="font-black text-xs sm:text-sm uppercase text-cashflow-purple dark:text-amber-400">
+            <div className="font-extrabold text-xs sm:text-sm uppercase text-cashflow-purple dark:text-amber-400">
               {t.receive100xReasonTitle}
             </div>
             <p className="font-bold text-foreground">
@@ -441,17 +464,18 @@ export function FastTrackSheet({
         </div>
 
         {/* SEÇÃO INFERIOR: Tabela "Registro do seu Ingresso para o Dia de Cashflow" */}
-        <div className="border-2 border-slate-900 dark:border-purple-600 rounded-xl overflow-hidden">
+        <div className="border rounded-2xl bg-card overflow-hidden">
           <div className="bg-cashflow-purple text-white py-2.5 px-3 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h3 className="font-black text-xs sm:text-base uppercase tracking-wide">
+            <h3 className="font-extrabold text-xs sm:text-base uppercase tracking-wide">
               {t.cashflowDayLogTitle}
             </h3>
             <Button
               type="button"
               size="sm"
               variant="gold"
+              disabled={isPreview}
               onClick={() => setBizModalOpen(true)}
-              className="h-7 text-xs gap-1 w-full sm:w-auto"
+              className="h-11 w-full gap-1 text-xs sm:h-8 sm:w-auto"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{t.addFastTrackBusinessBtn}</span>
@@ -461,9 +485,9 @@ export function FastTrackSheet({
           <div className="p-3 sm:p-6 space-y-3 sm:space-y-4 bg-card">
             <div className="flex items-center justify-between border-b-2 border-slate-300 dark:border-purple-800 pb-2.5 sm:pb-3">
               <span className="font-bold text-xs sm:text-sm">
-                {t.initialCashflowDayIncomeHeader}:
+                {t.initialCashflowDayIncomeHeader}
               </span>
-              <span className="font-black text-base sm:text-lg text-emerald-600 dark:text-emerald-400">
+              <span className="font-extrabold text-base sm:text-lg text-emerald-600 dark:text-emerald-400">
                 {formatCurrency(initialIncome)}
               </span>
             </div>
@@ -502,7 +526,8 @@ export function FastTrackSheet({
                         <button
                           type="button"
                           onClick={() => onRemoveFastTrackBusiness(row.id)}
-                          className="text-red-500 hover:text-red-700 cursor-pointer shrink-0"
+                          aria-label={t.delete}
+                          className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-red-500 hover:bg-red-500/10"
                           title={t.delete}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -510,10 +535,11 @@ export function FastTrackSheet({
                       </div>
                       <div className="flex items-center justify-between text-[11px] pt-1 border-t border-border/50">
                         <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-                          +{formatCurrency(row.monthlyCashflow)}/mês
+                          +{formatCurrency(row.monthlyCashflow)}
+                          {t.perMonth}
                         </span>
                         <span className="text-muted-foreground">
-                          {t.newCashflowDayIncomeCol}: <strong className="text-foreground font-black">{formatCurrency(row.accumulatedIncome)}</strong>
+                          {t.newCashflowDayIncomeCol}: <strong className="text-foreground font-extrabold">{formatCurrency(row.accumulatedIncome)}</strong>
                         </span>
                       </div>
                     </div>
@@ -527,12 +553,13 @@ export function FastTrackSheet({
                       <div className="col-span-3 text-right font-bold text-emerald-600 dark:text-emerald-400">
                         +{formatCurrency(row.monthlyCashflow)}
                       </div>
-                      <div className="col-span-4 text-right font-black flex items-center justify-end gap-2">
+                      <div className="col-span-4 text-right font-extrabold flex items-center justify-end gap-2">
                         <span>{formatCurrency(row.accumulatedIncome)}</span>
                         <button
                           type="button"
                           onClick={() => onRemoveFastTrackBusiness(row.id)}
-                          className="text-red-500 hover:text-red-700 cursor-pointer ml-1"
+                          aria-label={t.delete}
+                          className="ml-1 inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-red-500 hover:bg-red-500/10"
                           title={t.delete}
                         >
                           <Trash2 className="w-3.5 h-3.5" />

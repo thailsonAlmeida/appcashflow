@@ -318,3 +318,9 @@ export const PROFESSIONS: ProfessionCard[] = [
 export function getProfessionById(id: string): ProfessionCard {
   return PROFESSIONS.find((p) => p.id === id) || PROFESSIONS[0];
 }
+
+/** Nome da profissão no idioma ativo. */
+export function getProfessionName(id: string, language: "pt" | "en"): string {
+  const prof = getProfessionById(id);
+  return language === "en" ? prof.nameEn ?? prof.name : prof.name;
+}

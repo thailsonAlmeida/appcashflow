@@ -6,6 +6,8 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
   const [storedValue, setStoredValue] = useState<T>(initialValue);
   const [isHydrated, setIsHydrated] = useState(false);
 
+  // O localStorage só existe no navegador, então a leitura acontece após montar
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     try {
       const item = window.localStorage.getItem(key);
@@ -18,6 +20,7 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
       setIsHydrated(true);
     }
   }, [key]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const setValue = useCallback(
     (value: T | ((val: T) => T)) => {

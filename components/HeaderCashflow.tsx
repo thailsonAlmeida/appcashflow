@@ -7,7 +7,6 @@ import { DREAMS } from "@/constants/dreams";
 import { formatCurrency } from "@/lib/cashflow-engine";
 import { useLanguage } from "@/context/LanguageContext";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -28,12 +27,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
   BookOpen,
+  ChevronDown,
   Coins,
   Download,
   History,
@@ -50,6 +45,7 @@ import {
 interface HeaderCashflowProps {
   gameState: CashflowGameState;
   paydayAmount: number;
+  paydayDisabled?: boolean;
   canUndo: boolean;
   onUndo: () => void;
   onReceivePayday: () => void;
@@ -67,6 +63,7 @@ interface HeaderCashflowProps {
 export function HeaderCashflow({
   gameState,
   paydayAmount,
+  paydayDisabled,
   canUndo,
   onUndo,
   onReceivePayday,
@@ -82,6 +79,22 @@ export function HeaderCashflow({
 }: HeaderCashflowProps) {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const { language, setLanguage, t } = useLanguage();
+  const [detailsOpen, setDetailsOpen] = React.useState(false);
+  const [pendingProfession, setPendingProfession] = React.useState<
+    string | null
+  >(null);
+
+  const professionLabel = (id: string) => {
+    const prof = PROFESSIONS.find((p) => p.id === id);
+    if (!prof) return gameState.professionName;
+    return language === "en" && prof.nameEn ? prof.nameEn : prof.name;
+  };
+
+  // Heurística 5: só pede confirmação quando há progresso a perder
+  const handleProfessionChange = (id: string) => {
+    if (gameState.history.length > 1) setPendingProfession(id);
+    else onSelectProfession(id, true);
+  };
 
   const handleFileImport = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -97,314 +110,304 @@ export function HeaderCashflow({
     e.target.value = "";
   };
 
+  const toolClass =
+    "flex min-h-14 sm:min-h-10 min-w-0 flex-1 sm:flex-none flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-xl border border-white/15 bg-white/10 px-1 sm:px-3 text-[11px] sm:text-xs font-semibold text-white transition-colors hover:bg-white/20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
+  const fieldClass =
+    "border-white/20 bg-black/30 text-white placeholder:text-purple-300/60 sm:text-sm";
+  const labelClass =
+    "flex items-center gap-1.5 text-xs font-semibold text-purple-200";
+
   return (
-    <header className="rounded-2xl bg-gradient-to-r from-cashflow-purple-dark via-cashflow-purple to-cashflow-purple-light text-white shadow-xl border border-purple-700/60 p-4 sm:p-5 md:p-6 space-y-4">
-      {/* Linha Superior: Logo, Seletor de Idioma, Fase */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center justify-between sm:justify-start gap-3">
-          <div className="flex items-center gap-2">
-            <span className="text-2xl sm:text-3xl font-black tracking-tight text-amber-400 drop-shadow-xs font-sans">
-              CA$HFLOW
-            </span>
-
-            {/* Seletor de Idioma Moderno (Pill) */}
-            <div className="flex items-center rounded-full bg-black/40 p-0.5 border border-white/20 text-[11px] font-bold">
-              <button
-                type="button"
-                onClick={() => setLanguage("pt")}
-                className={`px-2 py-0.5 rounded-full transition-all cursor-pointer ${
-                  language === "pt"
-                    ? "bg-amber-400 text-slate-950 font-black shadow-xs"
-                    : "text-purple-200 hover:text-white"
-                }`}
-                title="Português"
-              >
-                PT
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage("en")}
-                className={`px-2 py-0.5 rounded-full transition-all cursor-pointer ${
-                  language === "en"
-                    ? "bg-amber-400 text-slate-950 font-black shadow-xs"
-                    : "text-purple-200 hover:text-white"
-                }`}
-                title="English"
-              >
-                EN
-              </button>
-            </div>
-          </div>
-
-          <Badge
-            className={`uppercase tracking-wider text-[10px] sm:text-xs font-bold shrink-0 ${
+    <header className="space-y-4 rounded-3xl border border-purple-700/60 bg-gradient-to-br from-cashflow-purple-dark via-cashflow-purple to-cashflow-purple-light p-4 text-white shadow-xl sm:p-6">
+      {/* Marca, fase atual e idioma */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 space-y-1.5 sm:flex sm:items-center sm:gap-3 sm:space-y-0">
+          <h1 className="text-2xl font-extrabold leading-none tracking-tight text-amber-400 sm:text-3xl">
+            CA$HFLOW
+          </h1>
+          <span
+            className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold sm:text-xs ${
               gameState.phase === "RAT_RACE"
-                ? "bg-cyan-500/25 text-cyan-200 border-cyan-400/50"
-                : "bg-amber-500/25 text-amber-200 border-amber-400/50"
+                ? "border-cyan-400/50 bg-cyan-500/20 text-cyan-100"
+                : "border-amber-400/50 bg-amber-500/20 text-amber-100"
             }`}
           >
             {gameState.phase === "RAT_RACE"
               ? t.phaseRatRace
               : t.phaseFastTrack}
-          </Badge>
+          </span>
         </div>
 
-        {/* HUD Financeiro Principal: Caixa em Mãos + Botão Payday + Undo */}
-        <div className="grid grid-cols-12 gap-2 sm:flex sm:items-center sm:gap-2.5">
-          <div className="col-span-6 sm:col-auto bg-black/35 backdrop-blur-xs px-3 sm:px-4 py-2 rounded-xl border border-white/15 flex items-center gap-2.5">
-            <div className="p-1.5 sm:p-2 rounded-lg bg-emerald-500/20 text-emerald-400 shrink-0">
-              <Wallet className="w-4 h-4 sm:w-5 sm:h-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-[10px] sm:text-[11px] uppercase tracking-wider text-purple-200 font-medium truncate">
-                {t.cashOnHand}
-              </div>
-              <div className="text-base sm:text-2xl font-black text-emerald-400 leading-tight truncate">
-                {formatCurrency(gameState.cashOnHand)}
-              </div>
-            </div>
-          </div>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="gold"
-                size="lg"
-                onClick={onReceivePayday}
-                className="col-span-5 sm:col-auto h-auto py-2 sm:h-12 px-3 sm:px-4 shadow-lg gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold flex-1"
-              >
-                <Coins className="w-4 h-4 shrink-0" />
-                <span className="truncate">
-                  Payday ({paydayAmount >= 0 ? "+" : ""}
-                  {formatCurrency(paydayAmount)})
-                </span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              {language === "pt"
-                ? "Adiciona o Fluxo de Caixa Mensal ao seu Caixa em Mãos"
-                : "Collect your monthly cashflow into your cash on hand"}
-            </TooltipContent>
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                disabled={!canUndo}
-                onClick={onUndo}
-                className="col-span-1 sm:col-auto h-10 w-full sm:h-12 sm:w-12 bg-white/10 text-white border-white/20 hover:bg-white/20 shrink-0"
-              >
-                <Undo2 className="w-4 h-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{t.undo} (Ctrl+Z)</TooltipContent>
-          </Tooltip>
+        <div className="flex shrink-0 items-center rounded-full border border-white/20 bg-black/40 p-1 text-xs font-bold">
+          {(["pt", "en"] as const).map((lang) => (
+            <button
+              key={lang}
+              type="button"
+              onClick={() => setLanguage(lang)}
+              aria-pressed={language === lang}
+              title={lang === "pt" ? "Português" : "English"}
+              className={`min-h-8 min-w-10 cursor-pointer rounded-full px-2.5 uppercase transition-colors ${
+                language === lang
+                  ? "bg-amber-400 text-slate-950"
+                  : "text-purple-200 hover:text-white"
+              }`}
+            >
+              {lang}
+            </button>
+          ))}
         </div>
       </div>
 
-      <p className="text-xs text-purple-200 hidden sm:block">
+      {/* Status principal (Heurística 1) */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+        <div className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-white/15 bg-black/30 px-4 py-3">
+          <div className="shrink-0 rounded-xl bg-emerald-500/20 p-2.5 text-emerald-400">
+            <Wallet className="h-6 w-6" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-purple-200">
+              {t.cashOnHand}
+            </div>
+            <div className="break-words text-3xl font-extrabold leading-tight text-emerald-400">
+              {formatCurrency(gameState.cashOnHand)}
+            </div>
+          </div>
+        </div>
+
+        {/* No celular Payday e Desfazer ficam na barra fixa do rodapé */}
+        <div className="hidden items-stretch gap-3 sm:flex">
+          <Button
+            variant="gold"
+            onClick={onReceivePayday}
+            disabled={paydayDisabled}
+            className="h-auto min-h-12 gap-2 rounded-2xl px-5 text-sm"
+          >
+            <Coins className="h-5 w-5" />
+            Payday ({paydayAmount >= 0 ? "+" : ""}
+            {formatCurrency(paydayAmount)})
+          </Button>
+          <Button
+            variant="outline"
+            disabled={!canUndo}
+            onClick={onUndo}
+            title={`${t.undo} (Ctrl+Z)`}
+            className="h-auto min-h-12 rounded-2xl border-white/20 bg-white/10 px-4 text-white hover:bg-white/20 hover:text-white"
+          >
+            <Undo2 className="h-4 w-4" />
+            {t.undo}
+          </Button>
+        </div>
+      </div>
+
+      <p className="hidden text-sm text-purple-200 sm:block">
         {gameState.phase === "RAT_RACE"
           ? t.objectiveRatRace
           : t.objectiveFastTrack}
       </p>
 
-      {/* Linha Inferior: Controles de Ficha (Profissão, Jogador, Auditor, Sonho, Ações Auxiliares) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-3 pt-3 border-t border-white/15 items-end">
-        {/* Carta de Profissão */}
-        <div className="lg:col-span-3 space-y-1">
-          <label className="text-[10px] sm:text-[11px] uppercase tracking-wider text-amber-300 font-bold block">
-            {t.profession}
-          </label>
-          <Select
-            value={gameState.professionId}
-            onValueChange={(val) => onSelectProfession(val, true)}
-          >
-            <SelectTrigger className="bg-black/30 border-white/20 text-white h-9 text-xs w-full">
-              <SelectValue placeholder={t.profession} />
-            </SelectTrigger>
-            <SelectContent>
-              {PROFESSIONS.map((prof) => (
-                <SelectItem key={prof.id} value={prof.id}>
-                  {language === "en" && prof.nameEn ? prof.nameEn : prof.name}{" "}
-                  (Sal: {formatCurrency(prof.salary)})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Nome do Jogador */}
-        <div className="lg:col-span-2 space-y-1">
-          <label className="text-[10px] sm:text-[11px] uppercase tracking-wider text-purple-200 font-semibold flex items-center gap-1">
-            <User className="w-3 h-3 text-amber-400" />
-            {t.player}
-          </label>
-          <Input
-            value={gameState.playerName}
-            onChange={(e) => onUpdateProfile({ playerName: e.target.value })}
-            placeholder={t.player}
-            className="bg-black/30 border-white/20 text-white placeholder:text-purple-300/50 h-9 text-xs"
+      {/* Dados da partida: recolhidos no celular (Heurística 8) */}
+      <div className="border-t border-white/15 pt-3">
+        <button
+          type="button"
+          onClick={() => setDetailsOpen((v) => !v)}
+          aria-expanded={detailsOpen}
+          className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 text-left sm:hidden"
+        >
+          <span className="min-w-0">
+            <span className="block text-sm font-bold">{t.gameData}</span>
+            <span className="block truncate text-xs text-purple-200">
+              {gameState.playerName} · {professionLabel(gameState.professionId)}
+            </span>
+          </span>
+          <ChevronDown
+            className={`h-5 w-5 shrink-0 transition-transform ${
+              detailsOpen ? "rotate-180" : ""
+            }`}
           />
-        </div>
+        </button>
 
-        {/* Nome do Auditor */}
-        <div className="lg:col-span-2 space-y-1">
-          <label className="text-[10px] sm:text-[11px] uppercase tracking-wider text-purple-200 font-semibold flex items-center gap-1">
-            <UserCheck className="w-3 h-3 text-cyan-400" />
-            {t.auditor}
-          </label>
-          <Input
-            value={gameState.auditorName}
-            onChange={(e) => onUpdateProfile({ auditorName: e.target.value })}
-            placeholder={t.auditorPersonAtRight}
-            className="bg-black/30 border-white/20 text-white placeholder:text-purple-300/50 h-9 text-xs"
-          />
-        </div>
+        <div
+          className={`${
+            detailsOpen ? "grid" : "hidden"
+          } grid-cols-1 gap-3 pt-3 sm:grid sm:grid-cols-2 sm:pt-0 lg:grid-cols-4`}
+        >
+          <div className="space-y-1.5">
+            <span className={labelClass}>
+              <Wallet className="h-3.5 w-3.5 text-amber-400" />
+              {t.profession}
+            </span>
+            <Select
+              value={gameState.professionId}
+              onValueChange={handleProfessionChange}
+            >
+              <SelectTrigger className={fieldClass} aria-label={t.profession}>
+                <SelectValue placeholder={t.profession} />
+              </SelectTrigger>
+              <SelectContent>
+                {PROFESSIONS.map((prof) => (
+                  <SelectItem key={prof.id} value={prof.id}>
+                    {professionLabel(prof.id)} (Sal:{" "}
+                    {formatCurrency(prof.salary)})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-        {/* Sonho Escolhido */}
-        <div className="lg:col-span-3 space-y-1">
-          <label className="text-[10px] sm:text-[11px] uppercase tracking-wider text-amber-300 font-bold flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-amber-400" />
-            {t.dream}
-          </label>
-          <Select
-            value={gameState.selectedDreamId}
-            onValueChange={(val) => onSelectDream(val)}
-          >
-            <SelectTrigger className="bg-black/30 border-white/20 text-white h-9 text-xs w-full">
-              <SelectValue placeholder={t.dream} />
-            </SelectTrigger>
-            <SelectContent>
-              {DREAMS.map((d) => (
-                <SelectItem key={d.id} value={d.id}>
-                  {language === "en" && d.nameEn ? d.nameEn : d.name} (
-                  {formatCurrency(d.cost)})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+          <div className="space-y-1.5">
+            <label htmlFor="playerName" className={labelClass}>
+              <User className="h-3.5 w-3.5 text-amber-400" />
+              {t.player}
+            </label>
+            <Input
+              id="playerName"
+              value={gameState.playerName}
+              onChange={(e) => onUpdateProfile({ playerName: e.target.value })}
+              placeholder={t.player}
+              className={fieldClass}
+            />
+          </div>
 
-        {/* Toolbar de Ações Rápidas do Cabeçalho */}
-        <div className="lg:col-span-2 flex items-center justify-between sm:justify-end gap-1.5 pt-1 sm:pt-0">
-          {onOpenHistoryDrawer && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={onOpenHistoryDrawer}
-                  className="bg-white/10 text-white border-white/20 hover:bg-white/20 h-8 w-8 sm:h-9 sm:w-9"
-                >
-                  <History className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{t.history} (H)</TooltipContent>
-            </Tooltip>
-          )}
+          <div className="space-y-1.5">
+            <label htmlFor="auditorName" className={labelClass}>
+              <UserCheck className="h-3.5 w-3.5 text-cyan-400" />
+              {t.auditor}
+            </label>
+            <Input
+              id="auditorName"
+              value={gameState.auditorName}
+              onChange={(e) => onUpdateProfile({ auditorName: e.target.value })}
+              placeholder={t.auditorPersonAtRight}
+              className={fieldClass}
+            />
+          </div>
 
-          {onOpenRulesDrawer && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={onOpenRulesDrawer}
-                  className="bg-white/10 text-white border-white/20 hover:bg-white/20 h-8 w-8 sm:h-9 sm:w-9"
-                >
-                  <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{t.rules} (R)</TooltipContent>
-            </Tooltip>
-          )}
-
-          {onOpenShortcutsModal && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={onOpenShortcutsModal}
-                  className="bg-white/10 text-white border-white/20 hover:bg-white/20 h-8 w-8 sm:h-9 sm:w-9"
-                >
-                  <Keyboard className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{t.shortcuts} (?)</TooltipContent>
-            </Tooltip>
-          )}
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={onExportJson}
-                className="bg-white/10 text-white border-white/20 hover:bg-white/20 h-8 w-8 sm:h-9 sm:w-9"
-              >
-                <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{t.exportJson}</TooltipContent>
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => fileInputRef.current?.click()}
-                className="bg-white/10 text-white border-white/20 hover:bg-white/20 h-8 w-8 sm:h-9 sm:w-9"
-              >
-                <Upload className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{t.importJson}</TooltipContent>
-          </Tooltip>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json"
-            className="hidden"
-            onChange={handleFileImport}
-          />
-
-          {/* Confirmação de Reinício */}
-          <AlertDialog>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="destructive"
-                    size="icon"
-                    className="h-8 w-8 sm:h-9 sm:w-9"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                  </Button>
-                </AlertDialogTrigger>
-              </TooltipTrigger>
-              <TooltipContent>{t.resetGame}</TooltipContent>
-            </Tooltip>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t.resetConfirmTitle}</AlertDialogTitle>
-                <AlertDialogDescription>
-                  {t.resetConfirmDesc}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
-                <AlertDialogAction onClick={onResetGame}>
-                  {t.resetConfirmAction}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <div className="space-y-1.5">
+            <span className={labelClass}>
+              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+              {t.dream}
+            </span>
+            <Select
+              value={gameState.selectedDreamId}
+              onValueChange={(val) => onSelectDream(val)}
+            >
+              <SelectTrigger className={fieldClass} aria-label={t.dream}>
+                <SelectValue placeholder={t.dream} />
+              </SelectTrigger>
+              <SelectContent>
+                {DREAMS.map((d) => (
+                  <SelectItem key={d.id} value={d.id}>
+                    {language === "en" && d.nameEn ? d.nameEn : d.name} (
+                    {formatCurrency(d.cost)})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
+
+      {/* Ferramentas com rótulo visível (Heurística 6) */}
+      <div className="flex gap-1.5 sm:flex-wrap sm:justify-end sm:gap-2">
+        {onOpenHistoryDrawer && (
+          <button type="button" className={toolClass} onClick={onOpenHistoryDrawer}>
+            <History className="h-4 w-4" />
+            {t.history}
+          </button>
+        )}
+        {onOpenRulesDrawer && (
+          <button type="button" className={toolClass} onClick={onOpenRulesDrawer}>
+            <BookOpen className="h-4 w-4" />
+            {t.rules}
+          </button>
+        )}
+        {onOpenShortcutsModal && (
+          <button
+            type="button"
+            className={`${toolClass} !hidden sm:!flex`}
+            onClick={onOpenShortcutsModal}
+          >
+            <Keyboard className="h-4 w-4" />
+            {t.shortcuts}
+          </button>
+        )}
+        <button type="button" className={toolClass} onClick={onExportJson}>
+          <Download className="h-4 w-4" />
+          {t.exportShort}
+        </button>
+        <button
+          type="button"
+          className={toolClass}
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <Upload className="h-4 w-4" />
+          {t.importShort}
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json"
+          className="hidden"
+          onChange={handleFileImport}
+        />
+
+        {/* Confirmação de Reinício */}
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <button
+              type="button"
+              className={`${toolClass} !border-red-400/50 !bg-red-500/80 hover:!bg-red-500`}
+            >
+              <RotateCcw className="h-4 w-4" />
+              {t.resetShort}
+            </button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t.resetConfirmTitle}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {t.resetConfirmDesc}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
+              <AlertDialogAction onClick={onResetGame}>
+                {t.resetConfirmAction}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+
+      {/* Confirmação de troca de profissão */}
+      <AlertDialog
+        open={pendingProfession !== null}
+        onOpenChange={(open) => !open && setPendingProfession(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t.changeProfessionTitle}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t.changeProfessionDesc.replace(
+                "{name}",
+                pendingProfession ? professionLabel(pendingProfession) : ""
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (pendingProfession) {
+                  onSelectProfession(pendingProfession, true);
+                }
+              }}
+            >
+              {t.changeProfessionConfirm}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </header>
   );
 }

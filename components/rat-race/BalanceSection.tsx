@@ -6,12 +6,8 @@ import { formatCurrency } from "@/lib/cashflow-engine";
 import { useLanguage } from "@/context/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { ArrowLeftRight, CreditCard, HelpCircle, Landmark, Plus } from "lucide-react";
+import { HelpTip } from "@/components/HelpTip";
+import { ArrowLeftRight, CreditCard, Landmark, Plus } from "lucide-react";
 
 interface BalanceSectionProps {
   gameState: CashflowGameState;
@@ -39,29 +35,22 @@ export function BalanceSection({
   return (
     <div className="space-y-2">
       <div className="text-center">
-        <h3 className="text-base sm:text-lg font-black uppercase tracking-widest text-cashflow-purple dark:text-amber-400">
+        <h3 className="text-base sm:text-lg font-extrabold uppercase tracking-widest text-cashflow-purple dark:text-amber-400">
           {t.balanceTitle}
         </h3>
       </div>
 
-      <div className="border-2 border-slate-800 dark:border-purple-700 rounded-xl overflow-hidden bg-card shadow-xs">
+      <div className="border rounded-2xl overflow-hidden bg-card shadow-sm">
         <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x-2 divide-slate-800 dark:divide-purple-700">
           {/* COLUNA ESQUERDA: ATIVOS */}
           <div className="flex flex-col justify-between">
             <div>
-              <div className="bg-cashflow-purple text-white px-3 sm:px-4 py-2.5 flex items-center justify-between">
+              <div className="bg-cashflow-purple text-white px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
-                  <h4 className="font-black text-sm sm:text-base uppercase tracking-wide">
+                  <h4 className="font-extrabold text-sm sm:text-base uppercase tracking-wide">
                     {t.assetsTitle}
                   </h4>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <HelpCircle className="w-3.5 h-3.5 text-purple-200 cursor-pointer" />
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-xs text-xs">
-                      {t.assetsHelp}
-                    </TooltipContent>
-                  </Tooltip>
+                  <HelpTip text={t.assetsHelp} className="text-purple-200" />
                 </div>
                 <div className="flex items-center gap-1.5 no-print">
                   <Button
@@ -69,7 +58,7 @@ export function BalanceSection({
                     size="sm"
                     variant="ghost"
                     onClick={onOpenSellAsset}
-                    className="h-6 px-2 text-xs text-cyan-300 hover:text-cyan-200 hover:bg-white/10"
+                    className="h-9 px-2 text-xs text-cyan-300 hover:bg-white/10 hover:text-cyan-200 sm:h-7"
                   >
                     <ArrowLeftRight className="w-3 h-3 mr-1" />
                     {t.marketSellBtn}
@@ -80,21 +69,35 @@ export function BalanceSection({
               <div className="divide-y divide-slate-200 dark:divide-purple-900/40 text-xs sm:text-sm">
                 {/* Economias */}
                 <div className="flex items-center justify-between px-3 sm:px-4 py-2.5 bg-slate-50/60 dark:bg-purple-950/20">
-                  <span className="font-semibold flex items-center gap-1">
-                    {t.savingsLabel}:
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <HelpCircle className="w-3 h-3 text-muted-foreground cursor-pointer shrink-0" />
-                      </TooltipTrigger>
-                      <TooltipContent className="max-w-xs text-xs">
-                        {t.savingsHelp}
-                      </TooltipContent>
-                    </Tooltip>
+                  <span className="min-w-0 font-semibold">
+                    {t.savingsLabel}{" "}
+                    <HelpTip text={t.savingsHelp} />
                   </span>
-                  <span className="font-bold text-muted-foreground">
-                    {formatCurrency(ratRace.savings)}
+                  <span className="shrink-0 text-right">
+                    <span className="block font-bold text-muted-foreground">
+                      {formatCurrency(0)}
+                    </span>
+                    <span className="block text-[11px] text-muted-foreground">
+                      {t.savingsPaid.replace(
+                        "{amount}",
+                        formatCurrency(ratRace.savings)
+                      )}
+                    </span>
                   </span>
                 </div>
+
+                {/* Juros (compõem o total de ativos) */}
+                {ratRace.interests.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-4"
+                  >
+                    <span className="min-w-0 break-words">{item.description}</span>
+                    <span className="shrink-0 font-semibold">
+                      {formatCurrency(item.principal)}
+                    </span>
+                  </div>
+                ))}
 
                 {/* Ações / Mútuos / CDs */}
                 <div className="p-3 sm:p-4 space-y-2">
@@ -120,7 +123,7 @@ export function BalanceSection({
                     <button
                       type="button"
                       onClick={() => onOpenAddAsset("stock")}
-                      className="text-cashflow-purple dark:text-amber-400 text-xs hover:underline cursor-pointer no-print"
+                      className="min-h-9 cursor-pointer px-1 text-xs normal-case text-cashflow-purple hover:underline dark:text-amber-400 no-print"
                     >
                       +{t.buyAssetBtn}
                     </button>
@@ -186,7 +189,7 @@ export function BalanceSection({
                     <button
                       type="button"
                       onClick={() => onOpenAddAsset("realEstate")}
-                      className="text-cashflow-purple dark:text-amber-400 text-xs hover:underline cursor-pointer no-print"
+                      className="min-h-9 cursor-pointer px-1 text-xs normal-case text-cashflow-purple hover:underline dark:text-amber-400 no-print"
                     >
                       +{t.buyAssetBtn}
                     </button>
@@ -204,7 +207,7 @@ export function BalanceSection({
                       >
                         {/* Mobile stacked view */}
                         <div className="sm:hidden flex flex-col gap-1">
-                          <div className="font-semibold text-foreground truncate">{re.description}</div>
+                          <div className="break-words font-semibold text-foreground">{re.description}</div>
                           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                             <span>
                               {t.downPaymentLabel}: <strong className="text-foreground">{formatCurrency(re.downPayment)}</strong>
@@ -254,7 +257,7 @@ export function BalanceSection({
                     <button
                       type="button"
                       onClick={() => onOpenAddAsset("business")}
-                      className="text-cashflow-purple dark:text-amber-400 text-xs hover:underline cursor-pointer no-print"
+                      className="min-h-9 cursor-pointer px-1 text-xs normal-case text-cashflow-purple hover:underline dark:text-amber-400 no-print"
                     >
                       +{t.buyAssetBtn}
                     </button>
@@ -272,7 +275,7 @@ export function BalanceSection({
                       >
                         {/* Mobile stacked view */}
                         <div className="sm:hidden flex flex-col gap-1">
-                          <div className="font-semibold text-foreground truncate">{biz.description}</div>
+                          <div className="break-words font-semibold text-foreground">{biz.description}</div>
                           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                             <span>
                               {t.downPaymentLabel}: <strong className="text-foreground">{formatCurrency(biz.downPayment)}</strong>
@@ -302,7 +305,7 @@ export function BalanceSection({
 
             {/* Rodapé Soma de Ativos */}
             <div className="bg-slate-100 dark:bg-purple-950/60 px-3 sm:px-4 py-2.5 border-t flex items-center justify-between text-xs font-bold">
-              <span>{t.totalAssetsCost}:</span>
+              <span>{t.totalAssetsCost}</span>
               <span className="text-emerald-600 dark:text-emerald-400 text-sm">
                 {formatCurrency(metrics.totalAssetsCost)}
               </span>
@@ -312,19 +315,12 @@ export function BalanceSection({
           {/* COLUNA DIREITA: OBRIGAÇÕES */}
           <div className="flex flex-col justify-between">
             <div>
-              <div className="bg-cashflow-purple text-white px-3 sm:px-4 py-2.5 flex items-center justify-between">
+              <div className="bg-cashflow-purple text-white px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
-                  <h4 className="font-black text-sm sm:text-base uppercase tracking-wide">
+                  <h4 className="font-extrabold text-sm sm:text-base uppercase tracking-wide">
                     {t.liabilitiesTitle}
                   </h4>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <HelpCircle className="w-3.5 h-3.5 text-purple-200 cursor-pointer" />
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-xs text-xs">
-                      {t.liabilitiesHelp}
-                    </TooltipContent>
-                  </Tooltip>
+                  <HelpTip text={t.liabilitiesHelp} className="text-purple-200" />
                 </div>
                 <div className="flex items-center gap-1.5 no-print">
                   <Button
@@ -332,7 +328,7 @@ export function BalanceSection({
                     size="sm"
                     variant="ghost"
                     onClick={onOpenPayDebt}
-                    className="h-6 px-2 text-xs text-emerald-300 hover:text-emerald-200 hover:bg-white/10"
+                    className="h-9 px-2 text-xs text-emerald-300 hover:bg-white/10 hover:text-emerald-200 sm:h-7"
                   >
                     <CreditCard className="w-3 h-3 mr-1" />
                     {t.payDebtsBtn}
@@ -379,7 +375,7 @@ export function BalanceSection({
                 {/* Hipotecas de Bens Materiais */}
                 <div className="px-3 sm:px-4 py-2.5 space-y-1">
                   <div className="font-bold text-xs uppercase text-muted-foreground">
-                    {t.mortgageLiabilitiesLabel}:
+                    {t.mortgageLiabilitiesLabel}
                   </div>
                   {ratRace.realEstates.length === 0 ? (
                     <div className="text-xs text-muted-foreground italic">
@@ -391,7 +387,7 @@ export function BalanceSection({
                         key={re.id}
                         className="flex justify-between text-xs py-0.5"
                       >
-                        <span className="truncate pr-2">{re.description}:</span>
+                        <span className="min-w-0 break-words pr-2">{re.description}</span>
                         <span className="font-semibold shrink-0">
                           {formatCurrency(re.mortgage)}
                         </span>
@@ -403,7 +399,7 @@ export function BalanceSection({
                 {/* Obrigações (Negócios) */}
                 <div className="px-3 sm:px-4 py-2.5 space-y-1">
                   <div className="font-bold text-xs uppercase text-muted-foreground">
-                    {t.businessLiabilitiesLabel}:
+                    {t.businessLiabilitiesLabel}
                   </div>
                   {ratRace.businesses.length === 0 ? (
                     <div className="text-xs text-muted-foreground italic">
@@ -415,8 +411,8 @@ export function BalanceSection({
                         key={biz.id}
                         className="flex justify-between text-xs py-0.5"
                       >
-                        <span className="truncate pr-2">
-                          {biz.description}:
+                        <span className="min-w-0 break-words pr-2">
+                          {biz.description}
                         </span>
                         <span className="font-semibold shrink-0">
                           {formatCurrency(biz.liability)}
@@ -429,13 +425,13 @@ export function BalanceSection({
                 {/* Empréstimo do Banco */}
                 <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 bg-amber-500/5">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-xs sm:text-sm">{t.bankLoanLiability}:</span>
+                    <span className="font-bold text-xs sm:text-sm">{t.bankLoanLiability}</span>
                     <Button
                       type="button"
                       size="sm"
                       variant="outline"
                       onClick={onOpenLoan}
-                      className="h-6 px-2 text-[11px] no-print"
+                      className="h-9 px-2 text-xs sm:h-7 no-print"
                     >
                       <Landmark className="w-3 h-3 mr-1 text-amber-500" />
                       <Plus className="w-2.5 h-2.5" />
@@ -455,7 +451,7 @@ export function BalanceSection({
 
             {/* Rodapé Soma de Obrigações */}
             <div className="bg-slate-100 dark:bg-purple-950/60 px-3 sm:px-4 py-2.5 border-t flex items-center justify-between text-xs font-bold">
-              <span>{t.totalLiabilities}:</span>
+              <span>{t.totalLiabilities}</span>
               <span className="text-rose-600 dark:text-rose-400 text-sm">
                 {formatCurrency(metrics.totalLiabilities)}
               </span>
@@ -466,7 +462,7 @@ export function BalanceSection({
 
       {/* Nota de Rodapé Original da Folha Física */}
       <div className="text-[11px] text-muted-foreground px-1">
-        <strong>Nota:</strong> {t.cdNote}
+        {t.cdNote}
       </div>
     </div>
   );
