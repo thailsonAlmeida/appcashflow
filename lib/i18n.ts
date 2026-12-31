@@ -157,6 +157,10 @@ export interface Translations {
   noBusinessesRecorded: string;
   totalAssetsCost: string;
   mortgageLiabilitiesLabel: string;
+  schoolDebtLabel: string;
+  carDebtLabel: string;
+  creditCardDebtLabel: string;
+  retailDebtLabel: string;
   noMortgagesActive: string;
   businessLiabilitiesLabel: string;
   noBusinessLiabilities: string;
@@ -375,7 +379,7 @@ export const DICTIONARY: Record<Language, Translations> = {
     assetsTitle: "Ativos",
     assetsHelp: "Tudo aquilo que coloca dinheiro no seu bolso: Ações, Fundos, Imóveis e Negócios.",
     liabilitiesTitle: "Obrigações (Passivos)",
-    liabilitiesHelp: "Dívidas e financiamentos que tiram dinheiro do seu bolso todo mês.",
+    liabilitiesHelp: "Dívidas e financiamentos que tiram dinheiro do seu bolso todo mês. O Payday não diminui estes saldos: as parcelas já saem nos Gastos. Para baixar uma dívida, use Quitar Dívidas.",
     savingsLabel: "Economias",
     savingsHelp: "No início você recebe em dinheiro as Economias da carta mais um Fluxo de Caixa Mensal, e apaga as Economias da ficha.",
     savingsPaid: "{amount} já no caixa",
@@ -400,6 +404,10 @@ export const DICTIONARY: Record<Language, Translations> = {
     noBusinessesRecorded: "Nenhum negócio registrado",
     totalAssetsCost: "Patrimônio em Ativos (Custo Total)",
     mortgageLiabilitiesLabel: "Hipotecas de Bens Materiais",
+    schoolDebtLabel: "Dívidas Colégio",
+    carDebtLabel: "Empréstimo do Automóvel",
+    creditCardDebtLabel: "Cartões de Crédito",
+    retailDebtLabel: "Dívidas Casas Comerciais",
     noMortgagesActive: "Nenhuma hipoteca de imóveis",
     businessLiabilitiesLabel: "Obrigações (Negócios)",
     noBusinessLiabilities: "Nenhum passivo de negócios",
@@ -613,7 +621,7 @@ export const DICTIONARY: Record<Language, Translations> = {
     assetsTitle: "Assets",
     assetsHelp: "Everything that puts money into your pocket: Stocks, Real Estate, and Businesses.",
     liabilitiesTitle: "Liabilities",
-    liabilitiesHelp: "Debts and loans that take money out of your pocket every month.",
+    liabilitiesHelp: "Debts and loans that take money out of your pocket every month. Payday does not lower these balances: the payments are already in Expenses. To lower a debt, use Pay Off Debts.",
     savingsLabel: "Savings",
     savingsHelp: "At the start you receive your card Savings plus one Monthly Cash Flow in cash, then erase Savings from the sheet.",
     savingsPaid: "{amount} paid into cash",
@@ -638,6 +646,10 @@ export const DICTIONARY: Record<Language, Translations> = {
     noBusinessesRecorded: "No businesses recorded",
     totalAssetsCost: "Total Assets Value (Cost Basis)",
     mortgageLiabilitiesLabel: "Real Estate Mortgages",
+    schoolDebtLabel: "School Loans",
+    carDebtLabel: "Car Loans",
+    creditCardDebtLabel: "Credit Cards",
+    retailDebtLabel: "Retail Debt",
     noMortgagesActive: "No mortgages active",
     businessLiabilitiesLabel: "Business Liabilities",
     noBusinessLiabilities: "No business liabilities",

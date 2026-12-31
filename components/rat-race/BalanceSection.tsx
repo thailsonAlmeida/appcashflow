@@ -345,28 +345,28 @@ export function BalanceSection({
                 </div>
 
                 <div className="flex items-center justify-between px-3 sm:px-4 py-2">
-                  <span>{t.schoolLoan}</span>
+                  <span>{t.schoolDebtLabel}</span>
                   <span className="font-semibold">
                     {formatCurrency(liabilities.schoolLoan)}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between px-3 sm:px-4 py-2">
-                  <span>{t.carLoan}</span>
+                  <span>{t.carDebtLabel}</span>
                   <span className="font-semibold">
                     {formatCurrency(liabilities.carLoan)}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between px-3 sm:px-4 py-2">
-                  <span>{t.creditCard}</span>
+                  <span>{t.creditCardDebtLabel}</span>
                   <span className="font-semibold">
                     {formatCurrency(liabilities.creditCard)}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between px-3 sm:px-4 py-2">
-                  <span>{t.retailDebt}</span>
+                  <span>{t.retailDebtLabel}</span>
                   <span className="font-semibold">
                     {formatCurrency(liabilities.retailDebt)}
                   </span>
