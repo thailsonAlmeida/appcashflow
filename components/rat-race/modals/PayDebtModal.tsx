@@ -157,10 +157,21 @@ export function PayDebtModal({
                           {formatCurrency(debt.liabilityAmount)}
                         </strong>{" "}
                         • {language === "en" ? "Saves: " : "Economiza: "}
-                        <strong className="text-emerald-600 dark:text-emerald-400">
+                        <strong className="whitespace-nowrap text-emerald-600 dark:text-emerald-400">
                           +{formatCurrency(debt.monthlyExpenseSaved)}{t.perMonth}
                         </strong>
                       </div>
+                      {/* Explica por que o botão de quitar está desabilitado */}
+                      {!canAffordFull && (
+                        <div className="mt-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300 sm:text-xs">
+                          {t.shortToPayOff.replace(
+                            "{amount}",
+                            formatCurrency(
+                              debt.liabilityAmount - gameState.cashOnHand
+                            )
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {!debt.allowPartial && (

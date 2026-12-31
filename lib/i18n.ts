@@ -140,6 +140,7 @@ export interface Translations {
   downOverCost: string;
   invalidQty: string;
   loanMultiple: string;
+  shortToPayOff: string;
   notEnoughCash: string;
   taxAuditDesc: string;
   taxAuditReason: string;
@@ -387,6 +388,7 @@ export const DICTIONARY: Record<Language, Translations> = {
     downOverCost: "A entrada não pode ser maior que o custo total.",
     invalidQty: "Informe uma quantidade inteira de 1 a {max}.",
     loanMultiple: "Informe um valor em múltiplos de $ 1.000.",
+    shortToPayOff: "Faltam {amount} no caixa para quitar",
     notEnoughCash: "Caixa insuficiente para comprar o sonho.",
     taxAuditDesc: "Você perde metade do caixa:",
     taxAuditReason: "Auditoria / Processo Judicial (-50% do Caixa)",
@@ -629,6 +631,7 @@ export const DICTIONARY: Record<Language, Translations> = {
     downOverCost: "The down payment cannot exceed the total cost.",
     invalidQty: "Enter a whole quantity from 1 to {max}.",
     loanMultiple: "Enter an amount in multiples of $1,000.",
+    shortToPayOff: "You need {amount} more cash to pay this off",
     notEnoughCash: "Not enough cash to buy the dream.",
     taxAuditDesc: "You lose half of your cash:",
     taxAuditReason: "Tax Audit / Lawsuit (-50% of Cash)",
