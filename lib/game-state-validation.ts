@@ -38,7 +38,7 @@ const LIABILITIES = [
 
 export function isValidGameState(value: unknown): value is CashflowGameState {
   if (!isObject(value)) return false;
-  const { ratRace, fastTrack, history, phase } = value;
+  const { ratRace, fastTrack, history, phase, turn } = value;
   return (
     hasStrings(value, [
       "id",
@@ -52,6 +52,10 @@ export function isValidGameState(value: unknown): value is CashflowGameState {
     ]) &&
     hasNumbers(value, ["cashOnHand", "selectedDreamCost"]) &&
     (phase === "RAT_RACE" || phase === "FAST_TRACK") &&
+    // Partidas antigas não têm rodada marcada
+    (turn === undefined ||
+      (hasNumbers(turn, ["round", "skipUntil", "charityUntil"]) &&
+        Number((turn as Json).round) >= 1)) &&
     isObject(ratRace) &&
     hasNumbers(ratRace, ["salary", "savings", "childrenCount", "perChildCost"]) &&
     hasNumbers(ratRace.expenses, EXPENSES) &&

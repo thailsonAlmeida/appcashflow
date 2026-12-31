@@ -53,6 +53,7 @@ export function createInitialGameState(
     selectedDreamId: defaultDream.id,
     selectedDreamName: defaultDream.name,
     selectedDreamCost: defaultDream.cost,
+    turn: { round: 1, skipUntil: 0, charityUntil: 0 },
     cashOnHand: startingCash,
     ratRace: {
       salary: profession.salary,
@@ -79,6 +80,7 @@ export function createInitialGameState(
     history: [
       {
         id: `log_init_${profession.id}`,
+        round: 1,
         timestamp,
         action: language === "en" ? "Game Started" : "Início de Partida",
         amount: startingCash,

@@ -15,6 +15,8 @@ interface MobileActionBarProps {
   onUndo: () => void;
   onReceivePayday: () => void;
   onOpenActions?: () => void;
+  /** Marcação de rodada, acima dos botões */
+  children?: React.ReactNode;
 }
 
 /**
@@ -29,12 +31,14 @@ export function MobileActionBar({
   onUndo,
   onReceivePayday,
   onOpenActions,
+  children,
 }: MobileActionBarProps) {
   const { t } = useLanguage();
   const iconClass = "h-12 w-12 shrink-0 flex-col gap-0.5 rounded-xl px-0 text-[10px]";
 
   return (
     <nav className="no-print fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 px-3 pt-2.5 pb-safe shadow-[0_-8px_24px_rgba(15,23,42,0.12)] backdrop-blur sm:hidden">
+      {children}
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <div className="text-[11px] font-semibold text-muted-foreground">

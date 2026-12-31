@@ -7,6 +7,8 @@ import { HeaderCashflow } from "@/components/HeaderCashflow";
 import { FreedomProgressBar } from "@/components/FreedomProgressBar";
 import { QuickActionBar } from "@/components/QuickActionBar";
 import { MobileActionBar } from "@/components/MobileActionBar";
+import { TurnBar } from "@/components/TurnBar";
+import { getTurn } from "@/lib/turns";
 import {
   Sheet,
   SheetContent,
@@ -173,6 +175,12 @@ export default function Home() {
   // Espiar a Pista Rápida sem ter saído da corrida é somente leitura
   const paydayDisabled = gameState.phase === "FAST_TRACK" && !hasExited;
 
+  const turnBarProps = {
+    turn: getTurn(gameState),
+    onEndTurn: actions.endTurn,
+    onCorrectRound: actions.correctRound,
+  };
+
   const quickActions = (onDone?: () => void) => (
     <QuickActionBar
       childrenCount={gameState.ratRace.childrenCount}
@@ -192,7 +200,7 @@ export default function Home() {
   );
 
   return (
-    <div className="flex-1 w-full bg-background text-foreground p-3 pb-28 sm:p-5 md:p-8">
+    <div className="flex-1 w-full bg-background text-foreground p-3 pb-48 sm:p-5 md:p-8">
       <div className="max-w-6xl mx-auto space-y-5">
         {/* Cabeçalho exclusivo para impressão (A4) */}
         <div className="hidden print-only mb-4 border-b-2 border-black pb-2">
@@ -242,6 +250,11 @@ export default function Home() {
             onOpenRulesDrawer={() => setRulesOpen(true)}
             onOpenShortcutsModal={() => setShortcutsOpen(true)}
           />
+        </div>
+
+        {/* Marcação de rodada (no celular fica na barra do rodapé) */}
+        <div className="no-print hidden rounded-2xl border bg-card px-4 py-2.5 shadow-sm sm:block">
+          <TurnBar {...turnBarProps} />
         </div>
 
         {/* 2. Termômetro de Liberdade Financeira (Heurística 1) */}
@@ -424,7 +437,9 @@ export default function Home() {
               ? () => setActionsOpen(true)
               : undefined
           }
-        />
+        >
+          <TurnBar {...turnBarProps} className="mb-2 border-b pb-2" />
+        </MobileActionBar>
 
         <Sheet open={actionsOpen} onOpenChange={setActionsOpen}>
           <SheetContent side="bottom" className="overflow-y-auto">

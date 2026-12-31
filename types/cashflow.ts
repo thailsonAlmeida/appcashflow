@@ -84,8 +84,16 @@ export type StandardDebtKey =
   | "retailDebt"
   | "bankLoans";
 
+/** Marcação de rodada: cada jogador joga uma vez por rodada. */
+export interface TurnState {
+  round: number;
+  skipUntil: number; // Última rodada sem jogar (Demitido); 0 = nenhuma
+  charityUntil: number; // Última rodada com 1 ou 2 dados (Caridade); 0 = nenhuma
+}
+
 export interface TransactionLog {
   id: string;
+  round?: number; // Ausente em registros anteriores à marcação de rodada
   timestamp: string;
   action: string;
   amount?: number;
@@ -105,6 +113,9 @@ export interface CashflowGameState {
   selectedDreamId: string;
   selectedDreamName: string;
   selectedDreamCost: number;
+
+  // Ausente em partidas salvas antes da marcação de rodada
+  turn?: TurnState;
 
   // Dinheiro em mãos disponível no momento (Caixa)
   cashOnHand: number;

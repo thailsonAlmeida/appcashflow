@@ -27,6 +27,12 @@ import {
 } from "@/lib/cashflow-engine";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import {
+  afterCharity,
+  afterDownsized,
+  getTurn,
+  moveToRound,
+} from "@/lib/turns";
+import {
   isValidGameState,
   parseGameState,
   parseSavedSlots,
@@ -134,6 +140,7 @@ export function useCashflowGame() {
               {
                 id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
                 timestamp: now,
+                round: getTurn(next).round,
                 ...logEntry,
               },
               ...next.history.slice(0, 99),
@@ -669,6 +676,25 @@ export function useCashflowGame() {
     );
   }, [gameState.ratRace.childrenCount, commitState, tr]);
 
+  // Marcação de rodada: cada jogador marca a própria vez no seu aparelho
+  const endTurn = useCallback(() => {
+    commitState((prev) => {
+      const turn = getTurn(prev);
+      return { ...prev, turn: moveToRound(turn, turn.round + 1) };
+    });
+  }, [commitState]);
+
+  const correctRound = useCallback(
+    (round: number) => {
+      if (!Number.isInteger(round) || round < 1) return;
+      commitState((prev) => ({
+        ...prev,
+        turn: moveToRound(getTurn(prev), round),
+      }));
+    },
+    [commitState]
+  );
+
   // Evento de Tabuleiro: Demitido (Downsized) -> Paga Total de Gastos
   const payDownsized = useCallback(() => {
     const cost = ratRaceMetrics.totalExpenses;
@@ -692,6 +718,7 @@ export function useCashflowGame() {
       (prev) => ({
         ...prev,
         cashOnHand: prev.cashOnHand - cost,
+        turn: afterDownsized(getTurn(prev)),
       }),
       {
         action: tr("Demitido (Downsized)", "Downsized"),
@@ -733,6 +760,7 @@ export function useCashflowGame() {
       (prev) => ({
         ...prev,
         cashOnHand: prev.cashOnHand - cost,
+        turn: afterCharity(getTurn(prev)),
       }),
       {
         action: tr("Doação para Caridade (10%)", "Charity Donation (10%)"),
@@ -1319,6 +1347,8 @@ export function useCashflowGame() {
       (prev) => ({
         ...prev,
         phase: "FAST_TRACK",
+        // Os dados extras da Caridade são da Corrida dos Ratos
+        turn: { ...getTurn(prev), charityUntil: 0 },
         cashOnHand: prev.cashOnHand + initialCashflowDayIncome,
         fastTrack: {
           ...prev.fastTrack,
@@ -1645,6 +1675,8 @@ export function useCashflowGame() {
       payOffDebt,
       addChild,
       removeChild,
+      endTurn,
+      correctRound,
       payDownsized,
       payCharity,
       buyStock,

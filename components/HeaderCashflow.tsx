@@ -4,6 +4,7 @@ import * as React from "react";
 import { CashflowGameState } from "@/types/cashflow";
 import { PROFESSIONS } from "@/constants/professions";
 import { DREAMS } from "@/constants/dreams";
+import { getTurn } from "@/lib/turns";
 import { formatCurrency } from "@/lib/cashflow-engine";
 import { singleClick } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
@@ -93,7 +94,8 @@ export function HeaderCashflow({
 
   // Heurística 5: só pede confirmação quando há progresso a perder
   const handleProfessionChange = (id: string) => {
-    if (gameState.history.length > 1) setPendingProfession(id);
+    if (gameState.history.length > 1 || getTurn(gameState).round > 1)
+      setPendingProfession(id);
     else onSelectProfession(id, true);
   };
 

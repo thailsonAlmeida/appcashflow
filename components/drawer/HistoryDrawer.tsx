@@ -90,9 +90,17 @@ export function HistoryDrawer({
             value="history"
             className="flex-1 overflow-y-auto space-y-2 pt-2 pr-1 max-h-[72vh]"
           >
-            {gameState.history.map((log) => (
+            {gameState.history.map((log, index) => (
+              <React.Fragment key={log.id}>
+              {/* Separa os lançamentos por rodada, para o Auditor conferir */}
+              {log.round !== gameState.history[index - 1]?.round && (
+                  <h3 className="pt-2 text-xs font-extrabold uppercase tracking-wide text-muted-foreground first:pt-0">
+                    {log.round === undefined
+                      ? t.beforeRounds
+                      : `${t.roundLabel} ${log.round}`}
+                  </h3>
+                )}
               <div
-                key={log.id}
                 className="p-2.5 rounded-lg border bg-card text-xs space-y-1"
               >
                 <div className="flex items-center justify-between">
@@ -120,6 +128,7 @@ export function HistoryDrawer({
                   </div>
                 )}
               </div>
+              </React.Fragment>
             ))}
           </TabsContent>
 

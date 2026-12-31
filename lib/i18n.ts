@@ -141,6 +141,21 @@ export interface Translations {
   invalidQty: string;
   loanMultiple: string;
   shortToPayOff: string;
+  roundLabel: string;
+  beforeRounds: string;
+  endTurnBtn: string;
+  skipTurnBtn: string;
+  skipNext: string;
+  skipTwoLeft: string;
+  skipLast: string;
+  charityNext: string;
+  charityLeft: string;
+  charityLast: string;
+  roundEditTitle: string;
+  roundEditDesc: string;
+  roundDecrease: string;
+  roundIncrease: string;
+  invalidRound: string;
   notEnoughCash: string;
   taxAuditDesc: string;
   taxAuditReason: string;
@@ -389,6 +404,21 @@ export const DICTIONARY: Record<Language, Translations> = {
     invalidQty: "Informe uma quantidade inteira de 1 a {max}.",
     loanMultiple: "Informe um valor em múltiplos de $ 1.000.",
     shortToPayOff: "Faltam {amount} no caixa para quitar",
+    roundLabel: "Rodada",
+    beforeRounds: "Antes de marcar rodadas",
+    endTurnBtn: "Terminei minha vez",
+    skipTurnBtn: "Passar a vez",
+    skipNext: "Demitido: perde as próximas 2 vezes",
+    skipTwoLeft: "Demitido: sem jogar nesta vez e na próxima",
+    skipLast: "Demitido: última vez sem jogar",
+    charityNext: "1 ou 2 dados nas próximas 3 vezes",
+    charityLeft: "1 ou 2 dados: faltam {n} vezes",
+    charityLast: "1 ou 2 dados: última vez",
+    roundEditTitle: "Corrigir rodada",
+    roundEditDesc: "Use quando alguém esquecer de marcar. Confira o número com a mesa.",
+    roundDecrease: "Diminuir",
+    roundIncrease: "Aumentar",
+    invalidRound: "Informe um número inteiro a partir de 1.",
     notEnoughCash: "Caixa insuficiente para comprar o sonho.",
     taxAuditDesc: "Você perde metade do caixa:",
     taxAuditReason: "Auditoria / Processo Judicial (-50% do Caixa)",
@@ -632,6 +662,21 @@ export const DICTIONARY: Record<Language, Translations> = {
     invalidQty: "Enter a whole quantity from 1 to {max}.",
     loanMultiple: "Enter an amount in multiples of $1,000.",
     shortToPayOff: "You need {amount} more cash to pay this off",
+    roundLabel: "Round",
+    beforeRounds: "Before rounds were marked",
+    endTurnBtn: "End my turn",
+    skipTurnBtn: "Skip turn",
+    skipNext: "Downsized: lose your next 2 turns",
+    skipTwoLeft: "Downsized: sit out this turn and the next",
+    skipLast: "Downsized: last turn sitting out",
+    charityNext: "1 or 2 dice on your next 3 turns",
+    charityLeft: "1 or 2 dice: {n} turns left",
+    charityLast: "1 or 2 dice: last turn",
+    roundEditTitle: "Fix round",
+    roundEditDesc: "Use it when someone forgot to mark a turn. Check the number with the table.",
+    roundDecrease: "Decrease",
+    roundIncrease: "Increase",
+    invalidRound: "Enter a whole number from 1 up.",
     notEnoughCash: "Not enough cash to buy the dream.",
     taxAuditDesc: "You lose half of your cash:",
     taxAuditReason: "Tax Audit / Lawsuit (-50% of Cash)",
