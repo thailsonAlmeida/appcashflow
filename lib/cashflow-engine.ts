@@ -25,6 +25,10 @@ export function formatCurrency(value: number): string {
   return isNegative ? `-$ ${formatted}` : `$ ${formatted}`;
 }
 
+/** Com "+" nos positivos; o "-" dos negativos já vem da formatação */
+export const formatSigned = (value: number) =>
+  `${value >= 0 ? "+" : ""}${formatCurrency(value)}`;
+
 export function createInitialGameState(
   profession: ProfessionCard = PROFESSIONS[0],
   playerName = "Jogador 1",

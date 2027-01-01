@@ -12,6 +12,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SignedNumberInput } from "@/components/ui/signed-number-input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/cashflow-engine";
@@ -88,6 +89,14 @@ const REAL_ESTATE_PRESETS = [
     downPayment: 5000,
     mortgage: 60000,
     cashFlow: 200,
+  },
+  {
+    description: "Casa 3/2 em Leilão (3 Quartos / 2 Banheiros)",
+    descriptionEn: "3/2 Auction House (3 Beds / 2 Baths)",
+    cost: 50000,
+    downPayment: 0,
+    mortgage: 50000,
+    cashFlow: -100,
   },
   {
     description: "Condomínio 2/1 (2 Quartos / 1 Banheiro)",
@@ -267,6 +276,15 @@ export function AddAssetModal({
 
   const shortfall = Math.max(0, requiredCash - cashOnHand);
   const suggestedLoan = Math.ceil(shortfall / 1000) * 1000;
+
+  const signHint = (
+    <p className="text-xs text-muted-foreground">
+      {tr(
+        "Fluxo negativo na carta? Toque no sinal + para trocar por −.",
+        "Negative cash flow on the card? Tap the + sign to change it to −."
+      )}
+    </p>
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -449,16 +467,16 @@ export function AddAssetModal({
                   <Label htmlFor="reCashflow" className="text-emerald-600 dark:text-emerald-400 font-semibold">
                     {tr("Fluxo de Caixa Mensal ($)", "Monthly Cash Flow ($)")}
                   </Label>
-                  <Input
+                  <SignedNumberInput
                     id="reCashflow"
                     aria-invalid={missing.reCashflow}
-                    type="number"
                     value={reCashflow}
-                    onChange={(e) => setReCashflow(e.target.value)}
+                    onValueChange={setReCashflow}
                     required
                   />
                 </div>
               </div>
+              {signHint}
             </TabsContent>
 
             {/* ABA AÇÕES / FUNDOS / CDs */}
@@ -627,16 +645,16 @@ export function AddAssetModal({
                   <Label htmlFor="bizCashflow" className="text-emerald-600 dark:text-emerald-400 font-semibold">
                     {tr("Fluxo de Caixa Mensal ($)", "Monthly Cash Flow ($)")}
                   </Label>
-                  <Input
+                  <SignedNumberInput
                     id="bizCashflow"
                     aria-invalid={missing.bizCashflow}
-                    type="number"
                     value={bizCashflow}
-                    onChange={(e) => setBizCashflow(e.target.value)}
+                    onValueChange={setBizCashflow}
                     required
                   />
                 </div>
               </div>
+              {signHint}
             </TabsContent>
 
             {/* ABA JUROS */}

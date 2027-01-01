@@ -25,6 +25,7 @@ import {
   calculateRatRaceMetrics,
   createInitialGameState,
   formatCurrency,
+  formatSigned,
 } from "@/lib/cashflow-engine";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import {
@@ -1111,8 +1112,8 @@ export function useCashflowGame() {
           action: `${tr("Compra de Imóvel", "Property Bought")}: ${newAsset.description}`,
           amount: shouldDeduct ? -downPayment : 0,
           details: tr(
-            `Entrada: ${formatCurrency(newAsset.downPayment)} | Custo: ${formatCurrency(newAsset.cost)} | Fluxo: +${formatCurrency(newAsset.cashFlow)}/mês`,
-            `Down payment: ${formatCurrency(newAsset.downPayment)} | Cost: ${formatCurrency(newAsset.cost)} | Cash flow: +${formatCurrency(newAsset.cashFlow)}/mo`
+            `Entrada: ${formatCurrency(newAsset.downPayment)} | Custo: ${formatCurrency(newAsset.cost)} | Fluxo: ${formatSigned(newAsset.cashFlow)}/mês`,
+            `Down payment: ${formatCurrency(newAsset.downPayment)} | Cost: ${formatCurrency(newAsset.cost)} | Cash flow: ${formatSigned(newAsset.cashFlow)}/mo`
           ),
           type: "asset",
         }
@@ -1121,7 +1122,7 @@ export function useCashflowGame() {
       toast.success(
         `${tr("Imóvel adquirido", "Property acquired")}: ${newAsset.description}`,
         {
-          description: `${tr("Fluxo de caixa passivo", "Passive cash flow")}: ${formatCurrency(newAsset.cashFlow)}${tr("/mês", "/mo")}`,
+          description: `${tr("Fluxo de caixa passivo", "Passive cash flow")}: ${formatSigned(newAsset.cashFlow)}${tr("/mês", "/mo")}`,
         }
       );
       return true;
@@ -1236,7 +1237,7 @@ export function useCashflowGame() {
       toast.success(
         `${tr("Negócio adquirido", "Business acquired")}: ${newBiz.description}`,
         {
-          description: `${tr("Fluxo de caixa passivo", "Passive cash flow")}: +${formatCurrency(newBiz.cashFlow)}${tr("/mês", "/mo")}`,
+          description: `${tr("Fluxo de caixa passivo", "Passive cash flow")}: ${formatSigned(newBiz.cashFlow)}${tr("/mês", "/mo")}`,
         }
       );
       return true;
