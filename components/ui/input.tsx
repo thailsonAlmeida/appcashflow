@@ -1,10 +1,19 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { withoutThousandsDots } from "@/lib/validation"
 
 export type InputProps = React.InputHTMLAttributes<HTMLInputElement>
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type, ...props }, ref) => {
+  ({ className, type, onChange, ...props }, ref) => {
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (type === "number") {
+        const clean = withoutThousandsDots(e.target.value)
+        if (clean !== e.target.value) e.target.value = clean
+      }
+      onChange?.(e)
+    }
+
     return (
       <input
         type={type}
@@ -13,6 +22,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           className
         )}
         ref={ref}
+        onChange={onChange && handleChange}
         {...props}
       />
     )

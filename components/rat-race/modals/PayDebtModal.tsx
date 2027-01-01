@@ -45,7 +45,9 @@ export function PayDebtModal({
 }: PayDebtModalProps) {
   const { language, t } = useLanguage();
   const { liabilities, expenses, installments = [] } = gameState.ratRace;
-  const [bankPayAmount, setBankPayAmount] = React.useState(1000);
+  // Guarda o texto digitado: como número, o campo zerava ao digitar o ponto
+  const [bankPayInput, setBankPayInput] = React.useState("1000");
+  const bankPayAmount = Number(bankPayInput);
 
   // Ao abrir (ou mudar o saldo do banco), sugere a primeira parcela
   const openKey = open ? liabilities.bankLoans : null;
@@ -53,7 +55,7 @@ export function PayDebtModal({
   if (openKey !== lastOpenKey) {
     setLastOpenKey(openKey);
     if (open && liabilities.bankLoans > 0) {
-      setBankPayAmount(Math.min(liabilities.bankLoans, 1000));
+      setBankPayInput(String(Math.min(liabilities.bankLoans, 1000)));
     }
   }
 
@@ -212,10 +214,12 @@ export function PayDebtModal({
                         step={1000}
                         min={1000}
                         max={debt.liabilityAmount}
-                        value={bankPayAmount}
+                        value={bankPayInput}
                         onChange={(e) =>
-                          setBankPayAmount(
-                            Math.min(debt.liabilityAmount, Number(e.target.value))
+                          setBankPayInput(
+                            Number(e.target.value) > debt.liabilityAmount
+                              ? String(debt.liabilityAmount)
+                              : e.target.value
                           )
                         }
                         className="w-full sm:w-32 sm:h-8"

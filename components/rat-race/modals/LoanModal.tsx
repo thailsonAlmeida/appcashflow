@@ -36,7 +36,9 @@ export function LoanModal({
   onTakeLoan,
 }: LoanModalProps) {
   const { language, t } = useLanguage();
-  const [amount, setAmount] = React.useState(1000);
+  // Guarda o texto digitado: como número, o campo zerava ao digitar o ponto
+  const [amountInput, setAmountInput] = React.useState("1000");
+  const amount = Math.max(0, Number(amountInput));
 
   const monthlyCost = Math.round(amount * 0.1);
   const invalidAmount = amount <= 0 || amount % 1000 !== 0;
@@ -81,7 +83,7 @@ export function LoanModal({
                   type="button"
                   variant={amount === preset ? "gold" : "outline"}
                   size="sm"
-                  onClick={() => setAmount(preset)}
+                  onClick={() => setAmountInput(String(preset))}
                   className="text-xs"
                 >
                   <Plus className="w-3 h-3" />
@@ -98,8 +100,8 @@ export function LoanModal({
               type="number"
               step={1000}
               min={1000}
-              value={amount}
-              onChange={(e) => setAmount(Math.max(0, Number(e.target.value)))}
+              value={amountInput}
+              onChange={(e) => setAmountInput(e.target.value)}
               aria-invalid={invalidAmount}
             />
             <MissingDataHint show={invalidAmount} message={t.loanMultiple} />

@@ -21,7 +21,6 @@ import {
   isNotNegative,
   isPositive,
   isWholeQuantity,
-  withoutThousandsDots,
 } from "@/lib/validation";
 import { MissingDataHint } from "@/components/MissingDataHint";
 import { useLanguage } from "@/context/LanguageContext";
@@ -343,7 +342,7 @@ export function CashAdjustmentModal({
                           onChange={(e) =>
                             setInstallment({
                               ...installment,
-                              [field]: withoutThousandsDots(e.target.value),
+                              [field]: e.target.value,
                             })
                           }
                           required
