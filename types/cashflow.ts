@@ -69,6 +69,14 @@ export interface BusinessAsset {
   cashFlow: number;
 }
 
+/** Compra a prazo de uma carta de Doidice (ex.: Lancha Nova). */
+export interface InstallmentDebt {
+  id: string;
+  description: string;
+  liability: number;
+  monthlyPayment: number;
+}
+
 export interface FastTrackBusiness {
   id: string;
   description: string;
@@ -153,6 +161,9 @@ export interface CashflowGameState {
       retailDebt: number;
       bankLoans: number; // Múltiplos de $1.000 (gera 10% nos gastos mensais)
     };
+
+    // Compras a prazo; ausente em partidas salvas antes desse recurso
+    installments?: InstallmentDebt[];
   };
 
   // Estado da Fase 2: Pista Rápida (Saída da Corrida dos Ratos)

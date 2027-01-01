@@ -16,9 +16,16 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { CashflowGameState } from "@/types/cashflow";
 import { formatCurrency } from "@/lib/cashflow-engine";
-import { hasText, isNotNegative, isPositive } from "@/lib/validation";
+import {
+  hasText,
+  isNotNegative,
+  isPositive,
+  isWholeQuantity,
+  withoutThousandsDots,
+} from "@/lib/validation";
 import { MissingDataHint } from "@/components/MissingDataHint";
 import { useLanguage } from "@/context/LanguageContext";
+import { cn } from "@/lib/utils";
 import { Edit3, ShoppingBag, Wallet } from "lucide-react";
 
 interface CashAdjustmentModalProps {
@@ -31,6 +38,12 @@ interface CashAdjustmentModalProps {
     mode: "add" | "subtract" | "set",
     reason: string
   ) => boolean | undefined;
+  onBuyOnInstallments: (data: {
+    description: string;
+    downPayment: number;
+    liability: number;
+    monthlyPayment: number;
+  }) => boolean;
   onUpdateManualFields: (updates: {
     salary?: number;
     savings?: number;
@@ -49,15 +62,34 @@ const DOODAD_PRESETS = [
   { label: "Férias em Família", labelEn: "Family Vacation", amount: 1500 },
 ];
 
+const INSTALLMENT_PRESETS = [
+  {
+    label: "Lancha Nova",
+    labelEn: "New Boat",
+    downPayment: 1000,
+    liability: 17000,
+    monthlyPayment: 340,
+  },
+];
+
+const EMPTY_INSTALLMENT = {
+  description: "",
+  downPayment: "",
+  liability: "",
+  monthlyPayment: "",
+};
+
 export function CashAdjustmentModal({
   open,
   onOpenChange,
   defaultTab = "doodad",
   gameState,
   onAdjustCash,
+  onBuyOnInstallments,
   onUpdateManualFields,
 }: CashAdjustmentModalProps) {
   const { language, t } = useLanguage();
+  const tr = (pt: string, en: string) => (language === "en" ? en : pt);
   const [tab, setTab] = React.useState<string>(defaultTab);
 
   // Doodad / Bonus state
@@ -65,6 +97,10 @@ export function CashAdjustmentModal({
   const [reason, setReason] = React.useState(
     language === "en" ? "Doodad Expense" : "Doidice / Capricho"
   );
+
+  // Doidice a prazo: entrada + saldo em obrigações + parcela mensal
+  const [onInstallments, setOnInstallments] = React.useState(false);
+  const [installment, setInstallment] = React.useState(EMPTY_INSTALLMENT);
 
   const [bonusReason, setBonusReason] = React.useState(
     language === "en" ? "Extra Cash Inflow" : "Entrada Extra no Caixa"
@@ -96,6 +132,8 @@ export function CashAdjustmentModal({
       setTaxes(String(gameState.ratRace.expenses.taxes));
       setOtherExpenses(String(gameState.ratRace.expenses.otherExpenses));
       setReason(language === "en" ? "Doodad Expense" : "Doidice / Capricho");
+      setOnInstallments(false);
+      setInstallment(EMPTY_INSTALLMENT);
       setBonusReason(
         language === "en" ? "Extra Cash Inflow" : "Entrada Extra no Caixa"
       );
@@ -103,7 +141,17 @@ export function CashAdjustmentModal({
   }
 
   const amountMissing = !isPositive(amount);
-  const doodadIncomplete = !hasText(reason) || amountMissing;
+  const installmentMissing = {
+    description: !hasText(installment.description),
+    downPayment:
+      !isNotNegative(installment.downPayment) ||
+      !Number.isInteger(Number(installment.downPayment)),
+    liability: !isWholeQuantity(installment.liability),
+    monthlyPayment: !isWholeQuantity(installment.monthlyPayment),
+  };
+  const doodadIncomplete = onInstallments
+    ? Object.values(installmentMissing).some(Boolean)
+    : !hasText(reason) || amountMissing;
   const bonusIncomplete = !hasText(bonusReason) || amountMissing;
   const manualMissing = {
     salary: !isNotNegative(salary),
@@ -116,7 +164,14 @@ export function CashAdjustmentModal({
   const handleDoodadPay = (e: React.FormEvent) => {
     e.preventDefault();
     if (doodadIncomplete) return;
-    const ok = onAdjustCash(Number(amount), "subtract", reason.trim());
+    const ok = onInstallments
+      ? onBuyOnInstallments({
+          description: installment.description,
+          downPayment: Number(installment.downPayment),
+          liability: Number(installment.liability),
+          monthlyPayment: Number(installment.monthlyPayment),
+        })
+      : onAdjustCash(Number(amount), "subtract", reason.trim());
     if (ok) onOpenChange(false);
   };
 
@@ -194,6 +249,7 @@ export function CashAdjustmentModal({
                         type="button"
                         key={item.label}
                         onClick={() => {
+                          setOnInstallments(false);
                           setReason(`${language === "en" ? "Doodad" : "Doidice"}: ${itemLabel}`);
                           setAmount(String(item.amount));
                         }}
@@ -203,38 +259,151 @@ export function CashAdjustmentModal({
                       </button>
                     );
                   })}
+                  {INSTALLMENT_PRESETS.map((item) => (
+                    <button
+                      type="button"
+                      key={item.label}
+                      onClick={() => {
+                        setOnInstallments(true);
+                        setInstallment({
+                          description: tr(item.label, item.labelEn),
+                          downPayment: String(item.downPayment),
+                          liability: String(item.liability),
+                          monthlyPayment: String(item.monthlyPayment),
+                        });
+                      }}
+                      className="min-h-10 sm:min-h-0 text-xs px-3 py-1.5 rounded-lg border bg-muted/50 hover:bg-rose-500/15 hover:border-rose-500 transition-colors cursor-pointer"
+                    >
+                      {tr(item.label, item.labelEn)} (
+                      {formatCurrency(item.downPayment)} +{" "}
+                      {tr("a prazo", "installments")})
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="doodadReason">{language === "en" ? "Expense Description" : "Descrição do Gasto"}</Label>
-                <Input
-                  id="doodadReason"
-                  aria-invalid={!hasText(reason)}
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  required
-                />
+              <div
+                role="group"
+                aria-label={tr("Forma de pagamento", "Payment method")}
+                className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1"
+              >
+                {[false, true].map((value) => (
+                  <button
+                    type="button"
+                    key={String(value)}
+                    aria-pressed={onInstallments === value}
+                    onClick={() => setOnInstallments(value)}
+                    className={cn(
+                      "min-h-10 cursor-pointer rounded-md px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8",
+                      onInstallments === value
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {value
+                      ? tr("A prazo", "Installments")
+                      : tr("À vista", "Pay in full")}
+                  </button>
+                ))}
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="doodadAmount">{language === "en" ? "Amount to Pay from Cash ($)" : "Valor a Pagar do Caixa ($)"}</Label>
-                <Input
-                  id="doodadAmount"
-                  aria-invalid={amountMissing}
-                  type="number"
-                  min="1"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  required
-                />
-              </div>
+              {onInstallments ? (
+                <>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="instDesc">
+                      {tr("O que você comprou", "What you bought")}
+                    </Label>
+                    <Input
+                      id="instDesc"
+                      aria-invalid={installmentMissing.description}
+                      value={installment.description}
+                      onChange={(e) =>
+                        setInstallment({ ...installment, description: e.target.value })
+                      }
+                      placeholder={tr("Ex: Lancha Nova", "e.g. New Boat")}
+                      required
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
+                    {(
+                      [
+                        ["downPayment", tr("Entrada ($)", "Down Payment ($)")],
+                        ["liability", tr("Valor a prazo ($)", "Amount financed ($)")],
+                        ["monthlyPayment", tr("Gasto mensal ($)", "Monthly payment ($)")],
+                      ] as const
+                    ).map(([field, label]) => (
+                      <div key={field} className="space-y-1.5">
+                        <Label htmlFor={`inst-${field}`}>{label}</Label>
+                        <Input
+                          id={`inst-${field}`}
+                          aria-invalid={installmentMissing[field]}
+                          type="number"
+                          min={field === "downPayment" ? "0" : "1"}
+                          value={installment[field]}
+                          onChange={(e) =>
+                            setInstallment({
+                              ...installment,
+                              [field]: withoutThousandsDots(e.target.value),
+                            })
+                          }
+                          required
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  {/* Mostra o efeito na ficha antes de confirmar */}
+                  {!doodadIncomplete && (
+                    <p className="rounded-lg bg-muted/60 p-3 text-xs">
+                      {tr("Obrigações", "Liabilities")}{" "}
+                      <strong>+{formatCurrency(Number(installment.liability))}</strong>
+                      {" • "}
+                      {tr("Gastos", "Expenses")}{" "}
+                      <strong>
+                        +{formatCurrency(Number(installment.monthlyPayment))}
+                        {t.perMonth}
+                      </strong>
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="doodadReason">{language === "en" ? "Expense Description" : "Descrição do Gasto"}</Label>
+                    <Input
+                      id="doodadReason"
+                      aria-invalid={!hasText(reason)}
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="doodadAmount">{language === "en" ? "Amount to Pay from Cash ($)" : "Valor a Pagar do Caixa ($)"}</Label>
+                    <Input
+                      id="doodadAmount"
+                      aria-invalid={amountMissing}
+                      type="number"
+                      min="1"
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                </>
+              )}
 
               <MissingDataHint show={doodadIncomplete} />
 
               <DialogFooter>
                 <Button type="submit" variant="destructive" disabled={doodadIncomplete}>
-                  {language === "en" ? "Pay" : "Pagar"} {formatCurrency(Number(amount) || 0)}
+                  {onInstallments
+                    ? tr("Pagar entrada de", "Pay down payment of")
+                    : tr("Pagar", "Pay")}{" "}
+                  {formatCurrency(
+                    Number(onInstallments ? installment.downPayment : amount) || 0
+                  )}
                 </Button>
               </DialogFooter>
             </form>

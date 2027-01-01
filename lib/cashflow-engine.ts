@@ -64,6 +64,7 @@ export function createInitialGameState(
       stocks: [],
       realEstates: [],
       businesses: [],
+      installments: [],
       expenses: { ...profession.expenses },
       liabilities: {
         ...profession.liabilities,
@@ -141,7 +142,14 @@ export function calculateRatRaceMetrics(
     (Number(ratRace.expenses.retailDebt) || 0) +
     (Number(ratRace.expenses.otherExpenses) || 0);
 
-  const totalExpenses = fixedExpenses + childrenExpense + bankLoanExpense;
+  const installments = ratRace.installments ?? [];
+  const installmentsExpense = installments.reduce(
+    (acc, item) => acc + (Number(item.monthlyPayment) || 0),
+    0
+  );
+
+  const totalExpenses =
+    fixedExpenses + installmentsExpense + childrenExpense + bankLoanExpense;
 
   const monthlyCashFlow = totalIncome - totalExpenses;
 
@@ -194,6 +202,7 @@ export function calculateRatRaceMetrics(
     (Number(ratRace.liabilities.creditCard) || 0) +
     (Number(ratRace.liabilities.retailDebt) || 0) +
     (Number(ratRace.liabilities.bankLoans) || 0) +
+    installments.reduce((acc, i) => acc + (Number(i.liability) || 0), 0) +
     realEstateMortgages +
     businessLiabilities;
 

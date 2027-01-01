@@ -76,6 +76,13 @@ export function isValidGameState(value: unknown): value is CashflowGameState {
       ["id", "description"],
       ["cost", "liability", "cashFlow"]
     ) &&
+    // Partidas antigas não têm compras a prazo
+    (ratRace.installments === undefined ||
+      isListOf(
+        ratRace.installments,
+        ["id", "description"],
+        ["liability", "monthlyPayment"]
+      )) &&
     isObject(fastTrack) &&
     hasNumbers(fastTrack, [
       "passiveIncomeFromRatRace",

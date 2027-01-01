@@ -177,6 +177,9 @@ export interface Translations {
   carDebtLabel: string;
   creditCardDebtLabel: string;
   retailDebtLabel: string;
+  installmentsLabel: string;
+  installmentPayment: string;
+  installmentPaymentHelp: string;
   noMortgagesActive: string;
   businessLiabilitiesLabel: string;
   noBusinessLiabilities: string;
@@ -440,6 +443,10 @@ export const DICTIONARY: Record<Language, Translations> = {
     carDebtLabel: "Empréstimo do Automóvel",
     creditCardDebtLabel: "Cartões de Crédito",
     retailDebtLabel: "Dívidas Casas Comerciais",
+    installmentsLabel: "Compras a Prazo",
+    installmentPayment: "Parcela",
+    installmentPaymentHelp:
+      "Gasto mensal de uma compra a prazo. Some da ficha quando você quitar {amount} em Quitar Dívidas.",
     noMortgagesActive: "Nenhuma hipoteca de imóveis",
     businessLiabilitiesLabel: "Obrigações (Negócios)",
     noBusinessLiabilities: "Nenhum passivo de negócios",
@@ -698,6 +705,10 @@ export const DICTIONARY: Record<Language, Translations> = {
     carDebtLabel: "Car Loans",
     creditCardDebtLabel: "Credit Cards",
     retailDebtLabel: "Retail Debt",
+    installmentsLabel: "Installment Purchases",
+    installmentPayment: "Installment",
+    installmentPaymentHelp:
+      "Monthly expense of an installment purchase. It goes away when you pay off {amount} under Pay Off Debts.",
     noMortgagesActive: "No mortgages active",
     businessLiabilitiesLabel: "Business Liabilities",
     noBusinessLiabilities: "No business liabilities",

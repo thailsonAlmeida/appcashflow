@@ -477,6 +477,7 @@ export default function Home() {
           onOpenChange={setPayDebtOpen}
           gameState={gameState}
           onPayDebt={actions.payOffDebt}
+          onPayInstallment={actions.payOffInstallment}
         />
 
         <SellAssetModal
@@ -495,6 +496,7 @@ export default function Home() {
           defaultTab={cashAdjustTab}
           gameState={gameState}
           onAdjustCash={actions.adjustCash}
+          onBuyOnInstallments={actions.buyOnInstallments}
           onUpdateManualFields={actions.updateManualRatRaceFields}
         />
 

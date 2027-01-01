@@ -37,7 +37,14 @@ export function ExpenseSection({
   const { expenses, liabilities, childrenCount, perChildCost } =
     gameState.ratRace;
 
-  const expenseRows = [
+  const expenseRows: {
+    key?: string; // Compras a prazo podem ter o mesmo nome
+    label: string;
+    tooltip: string;
+    amount: number;
+    paidOff: boolean;
+    highlightBank?: boolean;
+  }[] = [
     {
       label: t.taxes,
       tooltip: t.taxesHelp,
@@ -74,6 +81,16 @@ export function ExpenseSection({
       amount: expenses.retailDebt,
       paidOff: liabilities.retailDebt === 0 && expenses.retailDebt === 0,
     },
+    ...(gameState.ratRace.installments ?? []).map((item) => ({
+      key: item.id,
+      label: `${t.installmentPayment}: ${item.description}`,
+      tooltip: t.installmentPaymentHelp.replace(
+        "{amount}",
+        formatCurrency(item.liability)
+      ),
+      amount: item.monthlyPayment,
+      paidOff: false,
+    })),
     {
       label: t.otherExpenses,
       tooltip: t.otherExpensesHelp,
@@ -121,7 +138,7 @@ export function ExpenseSection({
         <div className="divide-y divide-slate-200 dark:divide-purple-900/40 text-sm">
           {expenseRows.map((row) => (
             <div
-              key={row.label}
+              key={row.key ?? row.label}
               className={`grid grid-cols-12 items-center px-3 sm:px-4 py-2 ${
                 row.highlightBank ? "bg-red-500/10" : ""
               }`}

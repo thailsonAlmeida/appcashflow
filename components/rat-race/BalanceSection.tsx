@@ -30,7 +30,7 @@ export function BalanceSection({
 }: BalanceSectionProps) {
   const { t } = useLanguage();
   const { ratRace } = gameState;
-  const { liabilities } = ratRace;
+  const { liabilities, installments = [] } = ratRace;
 
   return (
     <div className="space-y-2">
@@ -371,6 +371,28 @@ export function BalanceSection({
                     {formatCurrency(liabilities.retailDebt)}
                   </span>
                 </div>
+
+                {/* Compras a prazo (só aparece quando há alguma) */}
+                {installments.length > 0 && (
+                  <div className="px-3 sm:px-4 py-2.5 space-y-1">
+                    <div className="font-bold text-xs uppercase text-muted-foreground">
+                      {t.installmentsLabel}
+                    </div>
+                    {installments.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex justify-between text-xs py-0.5"
+                      >
+                        <span className="min-w-0 break-words pr-2">
+                          {item.description}
+                        </span>
+                        <span className="font-semibold shrink-0">
+                          {formatCurrency(item.liability)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 {/* Hipotecas de Bens Materiais */}
                 <div className="px-3 sm:px-4 py-2.5 space-y-1">

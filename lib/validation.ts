@@ -11,5 +11,9 @@ export const isPositive = (value: string) =>
 export const isNotNegative = (value: string) =>
   isFilled(value) && Number(value) >= 0;
 
+/** "17.000", como vem impresso na carta, vale 17000 e não 17. */
+export const withoutThousandsDots = (value: string) =>
+  /^\d+(\.\d{3})+$/.test(value) ? value.replaceAll(".", "") : value;
+
 export const isWholeQuantity = (value: string) =>
   isPositive(value) && Number.isInteger(Number(value));

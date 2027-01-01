@@ -6,6 +6,7 @@ import {
   BusinessAsset,
   CashflowGameState,
   FastTrackBusiness,
+  InstallmentDebt,
   InterestItem,
   RealEstateAsset,
   StandardDebtKey,
@@ -608,6 +609,117 @@ export function useCashflowGame() {
       return true;
     },
     [gameState.ratRace.liabilities, gameState.cashOnHand, commitState, tr]
+  );
+
+  // Carta de Doidice a prazo: a entrada sai do caixa, o saldo vai para as
+  // obrigações e a parcela para os gastos mensais
+  const buyOnInstallments = useCallback(
+    (data: Omit<InstallmentDebt, "id"> & { downPayment: number }) => {
+      const downPayment = Math.round(data.downPayment);
+      const item: InstallmentDebt = {
+        id: `inst_${Date.now()}`,
+        description: data.description.trim(),
+        liability: Math.round(data.liability),
+        monthlyPayment: Math.round(data.monthlyPayment),
+      };
+
+      if (gameState.cashOnHand < downPayment) {
+        toast.error(
+          tr(
+            "Caixa insuficiente para a entrada!",
+            "Not enough cash for the down payment!"
+          ),
+          {
+            description: tr(
+              `Faltam ${formatCurrency(downPayment - gameState.cashOnHand)}. Pegue um empréstimo no banco.`,
+              `You are ${formatCurrency(downPayment - gameState.cashOnHand)} short. Take a bank loan.`
+            ),
+          }
+        );
+        return false;
+      }
+
+      const effect = tr(
+        `+${formatCurrency(item.liability)} em obrigações | +${formatCurrency(item.monthlyPayment)}/mês nos gastos`,
+        `+${formatCurrency(item.liability)} in liabilities | +${formatCurrency(item.monthlyPayment)}/mo in expenses`
+      );
+
+      commitState(
+        (prev) => ({
+          ...prev,
+          cashOnHand: prev.cashOnHand - downPayment,
+          ratRace: {
+            ...prev.ratRace,
+            installments: [...(prev.ratRace.installments ?? []), item],
+          },
+        }),
+        {
+          action: `${tr("Compra a prazo", "Installment Purchase")}: ${item.description}`,
+          amount: -downPayment,
+          details: `${tr("Entrada", "Down payment")}: ${formatCurrency(downPayment)} | ${effect}`,
+          type: "debt",
+        }
+      );
+
+      toast.warning(
+        `${tr("Compra a prazo", "Installment purchase")}: ${item.description}`,
+        { description: effect }
+      );
+      return true;
+    },
+    [gameState.cashOnHand, commitState, tr]
+  );
+
+  const payOffInstallment = useCallback(
+    (id: string) => {
+      const target = gameState.ratRace.installments?.find((i) => i.id === id);
+      if (!target) return false;
+
+      if (gameState.cashOnHand < target.liability) {
+        toast.error(
+          tr(
+            "Caixa insuficiente para quitar esta dívida",
+            "Not enough cash to pay this debt"
+          ),
+          {
+            description: `${tr("Necessário", "Needed")}: ${formatCurrency(target.liability)} | ${tr("Seu Caixa", "Your Cash")}: ${formatCurrency(gameState.cashOnHand)}`,
+          }
+        );
+        return false;
+      }
+
+      commitState(
+        (prev) => ({
+          ...prev,
+          cashOnHand: prev.cashOnHand - target.liability,
+          ratRace: {
+            ...prev.ratRace,
+            installments: prev.ratRace.installments?.filter((i) => i.id !== id),
+          },
+        }),
+        {
+          action: `${tr("Pagamento", "Payment")}: ${target.description}`,
+          amount: -target.liability,
+          details: tr(
+            `Quitou ${formatCurrency(target.liability)} de ${target.description} (-${formatCurrency(target.monthlyPayment)}/mês nos gastos)`,
+            `Paid off ${formatCurrency(target.liability)} on ${target.description} (-${formatCurrency(target.monthlyPayment)}/mo in expenses)`
+          ),
+          type: "debt",
+        }
+      );
+
+      toast.success(
+        `${tr("Dívida quitada", "Debt paid off")}: ${target.description}`,
+        {
+          description: tr(
+            `-${formatCurrency(target.liability)} do caixa. Seu Fluxo de Caixa Mensal aumentou!`,
+            `-${formatCurrency(target.liability)} from cash. Your Monthly Cash Flow went up!`
+          ),
+        }
+      );
+      return true;
+    },
+    [gameState.ratRace.installments, gameState.cashOnHand, commitState, tr]
   );
 
   // Gerenciamento de Filhos (Heurística 5: Limite máximo de 3 filhos conforme regra do jogo)
@@ -1673,6 +1785,8 @@ export function useCashflowGame() {
       adjustCash,
       takeBankLoan,
       payOffDebt,
+      buyOnInstallments,
+      payOffInstallment,
       addChild,
       removeChild,
       endTurn,

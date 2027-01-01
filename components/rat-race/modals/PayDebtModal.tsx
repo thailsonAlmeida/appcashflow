@@ -23,15 +23,17 @@ interface PayDebtModalProps {
   onOpenChange: (open: boolean) => void;
   gameState: CashflowGameState;
   onPayDebt: (debtKey: StandardDebtKey, customAmount?: number) => boolean;
+  onPayInstallment: (id: string) => boolean;
 }
 
 interface DebtItemConfig {
-  key: StandardDebtKey;
+  key: string;
   label: string;
   labelEn: string;
   liabilityAmount: number;
   monthlyExpenseSaved: number;
   allowPartial?: boolean;
+  onPayOff: () => void;
 }
 
 export function PayDebtModal({
@@ -39,9 +41,10 @@ export function PayDebtModal({
   onOpenChange,
   gameState,
   onPayDebt,
+  onPayInstallment,
 }: PayDebtModalProps) {
   const { language, t } = useLanguage();
-  const { liabilities, expenses } = gameState.ratRace;
+  const { liabilities, expenses, installments = [] } = gameState.ratRace;
   const [bankPayAmount, setBankPayAmount] = React.useState(1000);
 
   // Ao abrir (ou mudar o saldo do banco), sugere a primeira parcela
@@ -62,13 +65,23 @@ export function PayDebtModal({
       liabilityAmount: liabilities.bankLoans,
       monthlyExpenseSaved: Math.round(liabilities.bankLoans * 0.1),
       allowPartial: true,
+      onPayOff: () => onPayDebt("bankLoans", liabilities.bankLoans),
     },
+    ...installments.map((item) => ({
+      key: item.id,
+      label: item.description,
+      labelEn: item.description,
+      liabilityAmount: item.liability,
+      monthlyExpenseSaved: item.monthlyPayment,
+      onPayOff: () => onPayInstallment(item.id),
+    })),
     {
       key: "retailDebt",
       label: "Dívidas Casas Comerciais",
       labelEn: "Retail Store Debt",
       liabilityAmount: liabilities.retailDebt,
       monthlyExpenseSaved: expenses.retailDebt,
+      onPayOff: () => onPayDebt("retailDebt"),
     },
     {
       key: "creditCard",
@@ -76,6 +89,7 @@ export function PayDebtModal({
       labelEn: "Credit Card Debt",
       liabilityAmount: liabilities.creditCard,
       monthlyExpenseSaved: expenses.creditCard,
+      onPayOff: () => onPayDebt("creditCard"),
     },
     {
       key: "carLoan",
@@ -83,6 +97,7 @@ export function PayDebtModal({
       labelEn: "Car Loan",
       liabilityAmount: liabilities.carLoan,
       monthlyExpenseSaved: expenses.carLoan,
+      onPayOff: () => onPayDebt("carLoan"),
     },
     {
       key: "schoolLoan",
@@ -90,6 +105,7 @@ export function PayDebtModal({
       labelEn: "School / Student Loans",
       liabilityAmount: liabilities.schoolLoan,
       monthlyExpenseSaved: expenses.schoolLoan,
+      onPayOff: () => onPayDebt("schoolLoan"),
     },
     {
       key: "homeMortgage",
@@ -97,6 +113,7 @@ export function PayDebtModal({
       labelEn: "Home Mortgage",
       liabilityAmount: liabilities.homeMortgage,
       monthlyExpenseSaved: expenses.homeMortgage,
+      onPayOff: () => onPayDebt("homeMortgage"),
     },
   ];
 
@@ -149,8 +166,8 @@ export function PayDebtModal({
                   className="p-3 sm:p-3.5 rounded-xl border bg-card flex flex-col gap-2.5"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                      <div className="font-semibold text-xs sm:text-sm">{debtLabel}</div>
+                    <div className="min-w-0">
+                      <div className="break-words font-semibold text-xs sm:text-sm">{debtLabel}</div>
                       <div className="text-[11px] sm:text-xs text-muted-foreground">
                         {language === "en" ? "Principal Balance: " : "Saldo Devedor: "}
                         <strong className="text-rose-600 dark:text-rose-400">
@@ -179,7 +196,7 @@ export function PayDebtModal({
                         size="sm"
                         variant={canAffordFull ? "cashflow" : "outline"}
                         disabled={!canAffordFull}
-                        onClick={singleClick(() => onPayDebt(debt.key))}
+                        onClick={singleClick(debt.onPayOff)}
                         className="w-full shrink-0 text-xs sm:w-auto"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
@@ -219,9 +236,7 @@ export function PayDebtModal({
                         size="sm"
                         variant="outline"
                         disabled={!canAffordFull}
-                        onClick={singleClick(() =>
-                          onPayDebt("bankLoans", debt.liabilityAmount)
-                        )}
+                        onClick={singleClick(debt.onPayOff)}
                         className="h-11 flex-1 text-xs sm:h-8 sm:flex-none"
                       >
                         {language === "en" ? "Pay All" : "Quitar Tudo"} ({formatCurrency(debt.liabilityAmount)})
